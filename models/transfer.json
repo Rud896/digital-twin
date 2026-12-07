@@ -1,0 +1,117 @@
+{
+  "physics_only": 1.0187,
+  "physics_r2": -0.0222,
+  "zero_shot_mae": 0.9575,
+  "zero_shot_r2": 0.045,
+  "physics_only_running": 1.4818,
+  "zero_shot_running": 1.2247,
+  "running_share_pct": 18.2,
+  "target_windows": 23504,
+  "target_holdout_windows": 7563,
+  "target_running_windows": 1375,
+  "target_span": [
+    "2022-04-28",
+    "2022-07-28"
+  ],
+  "holdout_span": [
+    "2022-04-30",
+    "2022-07-26"
+  ],
+  "curve": [
+    {
+      "days": 0.5,
+      "windows": 144,
+      "scratch_mae": 0.2837,
+      "transfer_linear_mae": 1.1864,
+      "transfer_finetune_mae": 0.3045,
+      "scratch_running": 0.2375,
+      "transfer_linear_running": 0.8,
+      "transfer_finetune_running": 0.1965,
+      "scratch_r2": 0.8667,
+      "transfer_linear_r2": 0.3627,
+      "transfer_finetune_r2": 0.8683
+    },
+    {
+      "days": 1,
+      "windows": 288,
+      "scratch_mae": 0.2462,
+      "transfer_linear_mae": 1.1538,
+      "transfer_finetune_mae": 0.2791,
+      "scratch_running": 0.1767,
+      "transfer_linear_running": 0.8082,
+      "transfer_finetune_running": 0.1725,
+      "scratch_r2": 0.9031,
+      "transfer_linear_r2": 0.369,
+      "transfer_finetune_r2": 0.8855
+    },
+    {
+      "days": 2,
+      "windows": 576,
+      "scratch_mae": 0.2294,
+      "transfer_linear_mae": 1.1447,
+      "transfer_finetune_mae": 0.2241,
+      "scratch_running": 0.1624,
+      "transfer_linear_running": 0.8117,
+      "transfer_finetune_running": 0.156,
+      "scratch_r2": 0.9193,
+      "transfer_linear_r2": 0.3694,
+      "transfer_finetune_r2": 0.9182
+    },
+    {
+      "days": 3,
+      "windows": 864,
+      "scratch_mae": 0.2086,
+      "transfer_linear_mae": 1.1416,
+      "transfer_finetune_mae": 0.2176,
+      "scratch_running": 0.1357,
+      "transfer_linear_running": 0.813,
+      "transfer_finetune_running": 0.1365,
+      "scratch_r2": 0.9263,
+      "transfer_linear_r2": 0.3695,
+      "transfer_finetune_r2": 0.9228
+    },
+    {
+      "days": 7,
+      "windows": 2016,
+      "scratch_mae": 0.2042,
+      "transfer_linear_mae": 1.1423,
+      "transfer_finetune_mae": 0.2027,
+      "scratch_running": 0.1364,
+      "transfer_linear_running": 0.8127,
+      "transfer_finetune_running": 0.134,
+      "scratch_r2": 0.929,
+      "transfer_linear_r2": 0.3695,
+      "transfer_finetune_r2": 0.9277
+    },
+    {
+      "days": 14,
+      "windows": 4032,
+      "scratch_mae": 0.1778,
+      "transfer_linear_mae": 1.1322,
+      "transfer_finetune_mae": 0.1806,
+      "scratch_running": 0.1111,
+      "transfer_linear_running": 0.8175,
+      "transfer_finetune_running": 0.115,
+      "scratch_r2": 0.9403,
+      "transfer_linear_r2": 0.369,
+      "transfer_finetune_r2": 0.9401
+    }
+  ],
+  "source": {
+    "dataset": "MetroPT-3",
+    "target": "MetroPT-2",
+    "target_license": "CC BY 4.0",
+    "target_source": "Zenodo record 7766691 (Veloso, Gama, Ribeiro, Pereira, 2022)",
+    "features": [
+      "p_discharge_bar_g",
+      "oil_t",
+      "i_std",
+      "reservoirs",
+      "reservoirs_min",
+      "load_frac",
+      "duty_cycle_24h",
+      "cycles_per_hour"
+    ]
+  },
+  "target_gain": 0.8373
+}

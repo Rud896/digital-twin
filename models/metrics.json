@@ -1,0 +1,834 @@
+{
+  "physics_calibration": {
+    "electrical_gain": 0.7833,
+    "oil_ode": {
+      "tau_min": 1440.0,
+      "ambient_gain": 0.3,
+      "heat_gain_k_per_kw": 12.548,
+      "base_offset_k": 70.0,
+      "mae": 24.303
+    },
+    "note": "one lumped electrical gain (motor x drive x power-factor) and the two constants of the oil energy balance, fitted on the normal first month only; geometry and efficiencies stay at nameplate values",
+    "spec": {
+      "name": "MetroPT-3 APU / reciprocating, single stage",
+      "displacement_m3_per_rev": 0.00045,
+      "speed_rpm": 1450.0,
+      "clearance_ratio": 0.055,
+      "polytropic_n": 1.3,
+      "eta_indicated": 0.85,
+      "eta_mech": 0.9,
+      "eta_motor": 0.88,
+      "eta_drive": 0.96,
+      "power_factor": 0.86,
+      "voltage_v": 400.0,
+      "receiver_m3": 0.25,
+      "unloaded_power_kw": 2.05,
+      "load_bar_g": 8.2,
+      "unload_bar_g": 10.0,
+      "stop_bar_g": 10.3,
+      "restart_bar_g": 9.0,
+      "design_fad_m3_min": 0.47
+    }
+  },
+  "current_model": {
+    "target": "motor_current_a",
+    "train_window": [
+      "2020-02-01",
+      "2020-03-01"
+    ],
+    "test_window": [
+      "2020-03-01",
+      "2020-09-01"
+    ],
+    "n_train": 7135,
+    "n_test": 43647,
+    "physics_only": {
+      "mae": 0.2599,
+      "rmse": 0.3938,
+      "r2": 0.9587,
+      "mape_pct": 10.96,
+      "bias": -0.2365
+    },
+    "ml_only": {
+      "mae": 0.3262,
+      "rmse": 0.8626,
+      "r2": 0.8018,
+      "mape_pct": 29.75,
+      "bias": -0.0818
+    },
+    "hybrid": {
+      "mae": 0.0541,
+      "rmse": 0.2332,
+      "r2": 0.9855,
+      "mape_pct": 4.99,
+      "bias": 0.0215
+    },
+    "physics_only_loaded": {
+      "mae": 0.5051,
+      "rmse": 0.7793,
+      "r2": 0.2166,
+      "mape_pct": 40.72,
+      "bias": -0.2425
+    },
+    "hybrid_loaded": {
+      "mae": 0.3455,
+      "rmse": 0.7866,
+      "r2": 0.2018,
+      "mape_pct": 41.65,
+      "bias": 0.2548
+    },
+    "improvement_vs_physics_pct": 79.2,
+    "improvement_vs_ml_pct": 83.4,
+    "physics_bias_pct_of_mean": 10.8,
+    "params": {
+      "max_iter": 400,
+      "learning_rate": 0.05,
+      "max_depth": 5,
+      "min_samples_leaf": 25,
+      "l2_regularization": 0.8
+    },
+    "error_curve": [
+      {
+        "iters": 50,
+        "train_mae": 0.0185,
+        "test_mae": 0.0588
+      },
+      {
+        "iters": 100,
+        "train_mae": 0.0081,
+        "test_mae": 0.0565
+      },
+      {
+        "iters": 150,
+        "train_mae": 0.0074,
+        "test_mae": 0.056
+      },
+      {
+        "iters": 200,
+        "train_mae": 0.0071,
+        "test_mae": 0.0555
+      },
+      {
+        "iters": 300,
+        "train_mae": 0.0067,
+        "test_mae": 0.0546
+      },
+      {
+        "iters": 400,
+        "train_mae": 0.0063,
+        "test_mae": 0.0541
+      },
+      {
+        "iters": 500,
+        "train_mae": 0.006,
+        "test_mae": 0.0539
+      },
+      {
+        "iters": 600,
+        "train_mae": 0.0058,
+        "test_mae": 0.0537
+      },
+      {
+        "iters": 700,
+        "train_mae": 0.0055,
+        "test_mae": 0.0536
+      },
+      {
+        "iters": 900,
+        "train_mae": 0.0051,
+        "test_mae": 0.0538
+      }
+    ],
+    "error_by_month": [
+      {
+        "month": "2020-03",
+        "mae": 0.0331,
+        "n": 7650
+      },
+      {
+        "month": "2020-04",
+        "mae": 0.0813,
+        "n": 6695
+      },
+      {
+        "month": "2020-05",
+        "mae": 0.0501,
+        "n": 7168
+      },
+      {
+        "month": "2020-06",
+        "mae": 0.0655,
+        "n": 7350
+      },
+      {
+        "month": "2020-07",
+        "mae": 0.0621,
+        "n": 7442
+      },
+      {
+        "month": "2020-08",
+        "mae": 0.0352,
+        "n": 7323
+      },
+      {
+        "month": "2020-09",
+        "mae": 0.0485,
+        "n": 19
+      }
+    ],
+    "features": [
+      "p_discharge_bar_g",
+      "pressure_ratio",
+      "ambient_c",
+      "oil_t",
+      "oil_t_24h",
+      "load_frac",
+      "duty_cycle_24h",
+      "cycles_per_hour",
+      "decay_bar_per_min",
+      "i_std",
+      "reservoirs",
+      "reservoirs_min",
+      "tp3",
+      "h1",
+      "pressure_switch",
+      "air_pulses_per_min",
+      "days_in_service"
+    ],
+    "factors": [
+      {
+        "feature": "i_std",
+        "label": "Current ripple",
+        "unit": "A",
+        "typical_effect": 0.0968,
+        "iqr": 1.7293,
+        "perm_mae_delta": 0.0399
+      },
+      {
+        "feature": "load_frac",
+        "label": "Load fraction",
+        "unit": "A",
+        "typical_effect": 0.023,
+        "iqr": 0.3548,
+        "perm_mae_delta": 0.013
+      },
+      {
+        "feature": "h1",
+        "label": "Pressure switch H1",
+        "unit": "A",
+        "typical_effect": 0.0108,
+        "iqr": 3.1864,
+        "perm_mae_delta": 0.0043
+      },
+      {
+        "feature": "reservoirs_min",
+        "label": "Receiver minimum",
+        "unit": "A",
+        "typical_effect": 0.0083,
+        "iqr": 0.912,
+        "perm_mae_delta": 0.0038
+      },
+      {
+        "feature": "reservoirs",
+        "label": "Receiver pressure",
+        "unit": "A",
+        "typical_effect": 0.0096,
+        "iqr": 0.8766,
+        "perm_mae_delta": 0.0031
+      },
+      {
+        "feature": "oil_t",
+        "label": "Oil temperature",
+        "unit": "A",
+        "typical_effect": 0.0022,
+        "iqr": 7.8377,
+        "perm_mae_delta": 0.0016
+      },
+      {
+        "feature": "tp3",
+        "label": "Panel pressure",
+        "unit": "A",
+        "typical_effect": 0.0046,
+        "iqr": 0.8781,
+        "perm_mae_delta": 0.0012
+      },
+      {
+        "feature": "air_pulses_per_min",
+        "label": "Air pulse rate",
+        "unit": "A",
+        "typical_effect": 0.0009,
+        "iqr": 1.5908,
+        "perm_mae_delta": 0.0004
+      },
+      {
+        "feature": "p_discharge_bar_g",
+        "label": "Discharge pressure",
+        "unit": "A",
+        "typical_effect": 0.0006,
+        "iqr": 0.19,
+        "perm_mae_delta": 0.0003
+      },
+      {
+        "feature": "cycles_per_hour",
+        "label": "Start rate",
+        "unit": "A",
+        "typical_effect": 0.0006,
+        "iqr": 6.0,
+        "perm_mae_delta": 0.0002
+      },
+      {
+        "feature": "decay_bar_per_min",
+        "label": "Leak decay rate",
+        "unit": "A",
+        "typical_effect": 0.0032,
+        "iqr": 0.0559,
+        "perm_mae_delta": 0.0002
+      },
+      {
+        "feature": "pressure_switch",
+        "label": "Pressure switch state",
+        "unit": "A",
+        "typical_effect": 0.0005,
+        "iqr": 0.0429,
+        "perm_mae_delta": 0.0002
+      },
+      {
+        "feature": "oil_t_24h",
+        "label": "Oil temperature (24 h)",
+        "unit": "A",
+        "typical_effect": 0.0005,
+        "iqr": 5.1102,
+        "perm_mae_delta": 0.0001
+      },
+      {
+        "feature": "duty_cycle_24h",
+        "label": "Duty cycle (24 h)",
+        "unit": "A",
+        "typical_effect": 0.0004,
+        "iqr": 0.065,
+        "perm_mae_delta": 0.0001
+      },
+      {
+        "feature": "pressure_ratio",
+        "label": "Pressure ratio",
+        "unit": "A",
+        "typical_effect": 0.0,
+        "iqr": 0.1839,
+        "perm_mae_delta": 0.0
+      },
+      {
+        "feature": "ambient_c",
+        "label": "Ambient temperature",
+        "unit": "A",
+        "typical_effect": 0.0,
+        "iqr": 4.9481,
+        "perm_mae_delta": 0.0
+      },
+      {
+        "feature": "days_in_service",
+        "label": "Machine age",
+        "unit": "A",
+        "typical_effect": 0.0,
+        "iqr": 92.4201,
+        "perm_mae_delta": 0.0
+      }
+    ],
+    "online_bias": {
+      "applied": false,
+      "note": "tested at 3-30 day half-lives; the current residual is already unbiased and adaptation made it worse"
+    }
+  },
+  "oil_model": {
+    "target": "oil_temperature_c",
+    "train_window": [
+      "2020-02-01",
+      "2020-03-01"
+    ],
+    "test_window": [
+      "2020-03-01",
+      "2020-09-01"
+    ],
+    "n_train": 7135,
+    "n_test": 43647,
+    "physics_only": {
+      "mae": 26.4737,
+      "rmse": 27.1186,
+      "r2": -19.0927,
+      "mape_pct": 42.62,
+      "bias": 26.4737
+    },
+    "ml_only": {
+      "mae": 9.7653,
+      "rmse": 11.1812,
+      "r2": -2.4157,
+      "mape_pct": 14.77,
+      "bias": -9.3433
+    },
+    "hybrid": {
+      "mae": 4.1154,
+      "rmse": 5.4797,
+      "r2": 0.1796,
+      "mape_pct": 6.61,
+      "bias": -0.0346
+    },
+    "physics_only_loaded": {
+      "mae": 27.7039,
+      "rmse": 29.6032,
+      "r2": -12.0535,
+      "mape_pct": 42.13,
+      "bias": 27.7039
+    },
+    "hybrid_loaded": {
+      "mae": 8.3692,
+      "rmse": 10.2562,
+      "r2": -0.5668,
+      "mape_pct": 13.02,
+      "bias": 0.1135
+    },
+    "improvement_vs_physics_pct": 84.5,
+    "improvement_vs_ml_pct": 57.9,
+    "physics_bias_pct_of_mean": -41.6,
+    "params": {
+      "max_iter": 50,
+      "learning_rate": 0.045046,
+      "max_depth": 6,
+      "max_leaf_nodes": 31,
+      "min_samples_leaf": 20,
+      "l2_regularization": 0.1
+    },
+    "error_curve": [
+      {
+        "iters": 50,
+        "train_mae": 1.7162,
+        "test_mae": 4.4108
+      },
+      {
+        "iters": 100,
+        "train_mae": 1.2691,
+        "test_mae": 4.6311
+      },
+      {
+        "iters": 150,
+        "train_mae": 1.0325,
+        "test_mae": 4.9336
+      },
+      {
+        "iters": 200,
+        "train_mae": 0.8882,
+        "test_mae": 5.1957
+      },
+      {
+        "iters": 300,
+        "train_mae": 0.7343,
+        "test_mae": 5.4415
+      },
+      {
+        "iters": 400,
+        "train_mae": 0.6705,
+        "test_mae": 5.424
+      },
+      {
+        "iters": 500,
+        "train_mae": 0.6115,
+        "test_mae": 5.3427
+      },
+      {
+        "iters": 600,
+        "train_mae": 0.5713,
+        "test_mae": 5.309
+      },
+      {
+        "iters": 700,
+        "train_mae": 0.5285,
+        "test_mae": 5.2949
+      },
+      {
+        "iters": 900,
+        "train_mae": 0.4638,
+        "test_mae": 5.3069
+      }
+    ],
+    "error_by_month": [
+      {
+        "month": "2020-03",
+        "mae": 4.8653,
+        "n": 7650
+      },
+      {
+        "month": "2020-04",
+        "mae": 4.6328,
+        "n": 6695
+      },
+      {
+        "month": "2020-05",
+        "mae": 4.2011,
+        "n": 7168
+      },
+      {
+        "month": "2020-06",
+        "mae": 4.8149,
+        "n": 7350
+      },
+      {
+        "month": "2020-07",
+        "mae": 3.4401,
+        "n": 7442
+      },
+      {
+        "month": "2020-08",
+        "mae": 2.7526,
+        "n": 7323
+      },
+      {
+        "month": "2020-09",
+        "mae": 6.596,
+        "n": 19
+      }
+    ],
+    "features": [
+      "p_discharge_bar_g",
+      "pressure_ratio",
+      "ambient_c",
+      "load_frac",
+      "duty_cycle_24h",
+      "cycles_per_hour",
+      "decay_bar_per_min",
+      "i_std",
+      "reservoirs",
+      "reservoirs_min",
+      "tp3",
+      "h1",
+      "pressure_switch",
+      "air_pulses_per_min",
+      "days_in_service"
+    ],
+    "factors": [
+      {
+        "feature": "i_std",
+        "label": "Current ripple",
+        "unit": "\u00b0C",
+        "typical_effect": 0.147,
+        "iqr": 1.7293,
+        "perm_mae_delta": 0.0642
+      },
+      {
+        "feature": "reservoirs",
+        "label": "Receiver pressure",
+        "unit": "\u00b0C",
+        "typical_effect": 0.1378,
+        "iqr": 0.8766,
+        "perm_mae_delta": 0.0295
+      },
+      {
+        "feature": "air_pulses_per_min",
+        "label": "Air pulse rate",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0092,
+        "iqr": 1.5908,
+        "perm_mae_delta": 0.0214
+      },
+      {
+        "feature": "load_frac",
+        "label": "Load fraction",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0053,
+        "iqr": 0.3548,
+        "perm_mae_delta": 0.0091
+      },
+      {
+        "feature": "cycles_per_hour",
+        "label": "Start rate",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0333,
+        "iqr": 6.0,
+        "perm_mae_delta": 0.008
+      },
+      {
+        "feature": "decay_bar_per_min",
+        "label": "Leak decay rate",
+        "unit": "\u00b0C",
+        "typical_effect": 0.3311,
+        "iqr": 0.0559,
+        "perm_mae_delta": 0.007
+      },
+      {
+        "feature": "p_discharge_bar_g",
+        "label": "Discharge pressure",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0062,
+        "iqr": 0.19,
+        "perm_mae_delta": 0.0044
+      },
+      {
+        "feature": "reservoirs_min",
+        "label": "Receiver minimum",
+        "unit": "\u00b0C",
+        "typical_effect": 0.1246,
+        "iqr": 0.912,
+        "perm_mae_delta": 0.0006
+      },
+      {
+        "feature": "pressure_ratio",
+        "label": "Pressure ratio",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0,
+        "iqr": 0.1839,
+        "perm_mae_delta": 0.0
+      },
+      {
+        "feature": "ambient_c",
+        "label": "Ambient temperature",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0,
+        "iqr": 4.9481,
+        "perm_mae_delta": 0.0
+      },
+      {
+        "feature": "pressure_switch",
+        "label": "Pressure switch state",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0,
+        "iqr": 0.0429,
+        "perm_mae_delta": 0.0
+      },
+      {
+        "feature": "days_in_service",
+        "label": "Machine age",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0,
+        "iqr": 92.4201,
+        "perm_mae_delta": 0.0
+      },
+      {
+        "feature": "tp3",
+        "label": "Panel pressure",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0288,
+        "iqr": 0.8781,
+        "perm_mae_delta": -0.0048
+      },
+      {
+        "feature": "duty_cycle_24h",
+        "label": "Duty cycle (24 h)",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0211,
+        "iqr": 0.065,
+        "perm_mae_delta": -0.0068
+      },
+      {
+        "feature": "h1",
+        "label": "Pressure switch H1",
+        "unit": "\u00b0C",
+        "typical_effect": 0.0611,
+        "iqr": 3.1864,
+        "perm_mae_delta": -0.0075
+      }
+    ],
+    "hybrid_static": {
+      "mae": 4.4108,
+      "rmse": 5.8395,
+      "r2": 0.0684,
+      "mape_pct": 7.02,
+      "bias": -0.6144
+    },
+    "online_bias": {
+      "halflife_h": 72.0,
+      "mean_offset_c": 0.505,
+      "applied": true,
+      "note": "offset carried from past errors only; the static hybrid is reported alongside it"
+    }
+  },
+  "health": {
+    "threshold_service": 60.0,
+    "threshold_critical": 40.0,
+    "normal_month_mean": 93.7,
+    "normal_month_p05": 81.9,
+    "fraction_below_threshold_normal_pct": 0.0,
+    "fraction_below_threshold_fault_pct": 95.08,
+    "components": {
+      "leak": {
+        "median": 0.0112,
+        "p95": 0.0674
+      },
+      "duty": {
+        "median": 0.0619,
+        "p95": 0.0708
+      },
+      "electrical_abs_dev": {
+        "median": 0.005,
+        "p95": 0.603
+      },
+      "weights": {
+        "leak": 0.35,
+        "duty": 0.35,
+        "thermal": 0.18,
+        "electrical": 0.12
+      },
+      "decay_k": 0.45
+    },
+    "failure_detection": [
+      {
+        "id": 1,
+        "start": "2020-04-18 00:00:00",
+        "end": "2020-04-18 23:59",
+        "type": "Air leak",
+        "severity": "High stress",
+        "detected_early_hours": 278.1,
+        "min_health_in_window": 18.9
+      },
+      {
+        "id": 2,
+        "start": "2020-05-29 23:30:00",
+        "end": "2020-05-30 06:00",
+        "type": "Air leak",
+        "severity": "High stress",
+        "detected_early_hours": 305.8,
+        "min_health_in_window": 18.4
+      },
+      {
+        "id": 3,
+        "start": "2020-06-05 10:00:00",
+        "end": "2020-06-07 14:30",
+        "type": "Air leak",
+        "severity": "High stress",
+        "detected_early_hours": 335.9,
+        "min_health_in_window": 19.0
+      },
+      {
+        "id": 4,
+        "start": "2020-07-15 14:30:00",
+        "end": "2020-07-15 19:00",
+        "type": "Air leak",
+        "severity": "High stress",
+        "detected_early_hours": 335.8,
+        "min_health_in_window": 17.9
+      }
+    ],
+    "monthly": [
+      {
+        "month": "2020-02",
+        "health": 93.7,
+        "duty_pct": 6.1,
+        "oil_c": 56.3,
+        "current_a": 1.25,
+        "leak_bar_per_min": 0.0203
+      },
+      {
+        "month": "2020-03",
+        "health": 63.2,
+        "duty_pct": 17.3,
+        "oil_c": 62.1,
+        "current_a": 2.09,
+        "leak_bar_per_min": 0.0293
+      },
+      {
+        "month": "2020-04",
+        "health": 66.3,
+        "duty_pct": 18.0,
+        "oil_c": 59.4,
+        "current_a": 1.87,
+        "leak_bar_per_min": 0.0265
+      },
+      {
+        "month": "2020-05",
+        "health": 64.0,
+        "duty_pct": 17.1,
+        "oil_c": 62.2,
+        "current_a": 2.0,
+        "leak_bar_per_min": 0.0325
+      },
+      {
+        "month": "2020-06",
+        "health": 51.6,
+        "duty_pct": 26.9,
+        "oil_c": 65.7,
+        "current_a": 2.73,
+        "leak_bar_per_min": 0.0343
+      },
+      {
+        "month": "2020-07",
+        "health": 55.3,
+        "duty_pct": 16.0,
+        "oil_c": 67.0,
+        "current_a": 2.3,
+        "leak_bar_per_min": 0.0442
+      },
+      {
+        "month": "2020-08",
+        "health": 62.9,
+        "duty_pct": 12.8,
+        "oil_c": 65.1,
+        "current_a": 2.14,
+        "leak_bar_per_min": 0.0401
+      },
+      {
+        "month": "2020-09",
+        "health": 61.6,
+        "duty_pct": 12.9,
+        "oil_c": 58.3,
+        "current_a": 2.12,
+        "leak_bar_per_min": 0.0324
+      }
+    ]
+  },
+  "dataset": {
+    "dataset": "MetroPT-3 (Air Production Unit of a metro train)",
+    "source": "UCI Machine Learning Repository, id 791",
+    "url": "https://archive.ics.uci.edu/dataset/791/metropt+3+dataset",
+    "mirror": "https://www.kaggle.com/datasets/joebeachcapital/metropt-3-dataset",
+    "license": "CC BY 4.0",
+    "citation": "Davari, N., Veloso, B., Ribeiro, R.P., Pereira, P.M., Gama, J. (2021) Predictive maintenance based on anomaly detection using deep learning for air production unit in the railway industry. IEEE DSAA.",
+    "machine": "motor-driven single-stage reciprocating compressor, 400 V 3-phase",
+    "raw_rows": 1516948,
+    "raw_span": [
+      "2020-02-01 00:00:00",
+      "2020-09-01 03:59:50"
+    ],
+    "sample_interval_s": 10,
+    "windows": 50782,
+    "window_minutes": 5,
+    "failures": [
+      {
+        "id": 1,
+        "start": "2020-04-18 00:00",
+        "end": "2020-04-18 23:59",
+        "type": "Air leak",
+        "severity": "High stress",
+        "maintenance": null,
+        "windows": 288
+      },
+      {
+        "id": 2,
+        "start": "2020-05-29 23:30",
+        "end": "2020-05-30 06:00",
+        "type": "Air leak",
+        "severity": "High stress",
+        "maintenance": "2020-05-30 12:00",
+        "windows": 79
+      },
+      {
+        "id": 3,
+        "start": "2020-06-05 10:00",
+        "end": "2020-06-07 14:30",
+        "type": "Air leak",
+        "severity": "High stress",
+        "maintenance": "2020-06-08 16:00",
+        "windows": 574
+      },
+      {
+        "id": 4,
+        "start": "2020-07-15 14:30",
+        "end": "2020-07-15 19:00",
+        "type": "Air leak",
+        "severity": "High stress",
+        "maintenance": "2020-07-16 00:00",
+        "windows": 55
+      }
+    ],
+    "assumptions": [
+      "ambient temperature reconstructed from a seasonal model (no sensor in dataset)",
+      "suction drawn at ambient pressure, ~1.01 bar(a)",
+      "motor voltage 400 V, power factor 0.86 (nameplate, not logged)"
+    ]
+  }
+}
