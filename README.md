@@ -36,6 +36,11 @@ lives in the development working copy and is described in the report's appendix
 
 ## Run it
 
+> **Local working copy only.** These steps need `scripts/fetch_data.sh`, `backend/data_prep.py`,
+> `train.py` and `backend/app.py`, none of which are tracked here, and the page they serve is
+> the vanilla-JS dashboard in `frontend/` — not the published Streamlit view. To run what this
+> repository actually contains, see [Deployment](#deployment).
+
 ```bash
 bash scripts/fetch_data.sh          # ~209 MB from UCI
 python -m venv .venv && . .venv/bin/activate
@@ -83,6 +88,10 @@ python backend/transfer.py     # writes data/metropt2_windows.csv + models/trans
 Output: `TwinAPU-technical-explanation.pdf`, with a table of contents and PDF bookmarks.
 
 ## Portable single file — any device, no install
+
+> **Local working copy only.** `backend/export_static.py` and the `TwinAPU-portable.html` it
+> writes are not tracked in this repository. The page that is published from here is the
+> Streamlit app in [Deployment](#deployment).
 
 `backend/export_static.py` inlines the dashboard, Chart.js, the trained data and a
 JavaScript port of the physics / cost / simulator models into one file:
@@ -167,6 +176,10 @@ year, per 1 000 m³, energy, CO₂, the leakage share and sensitivities (1 bar o
 
 ## API
 
+> **Local working copy only.** These routes belong to `backend/app.py` (FastAPI) and its
+> static frontend, neither of which is tracked in this repository; the published site is the
+> Streamlit page and exposes no HTTP API. See [Deployment](#deployment).
+
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/overview` | live state, KPIs, health, next maintenance |
@@ -234,6 +247,11 @@ The leak-decay effect is large per unit because that channel moves a lot during 
 it is the clearest example of a sensor the physics model cannot see but the residual can.
 
 ## How tuning moves the result
+
+> **Local working copy only.** `scripts/sweep.py`, `scripts/plot_sweeps.py` and the
+> `artifacts/analysis/` figures they write are not tracked in this repository. The tables
+> below record what those runs measured in the working copy; see [Deployment](#deployment)
+> for what runs from a clone.
 
 `scripts/sweep.py` retrains the model ~90 times, changing one setting at a time, and scores
 every variant on the same held-out months. `scripts/plot_sweeps.py` renders the figures from
@@ -435,7 +453,11 @@ The dashboard is published from this repository at
 | Start command | `streamlit run streamlit_app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless true --browser.gatherUsageStats false` |
 | Auto-deploy | every push to `main` |
 
-Three things make the published page look like the local one:
+The published page is `streamlit_app.py`. The FastAPI service and the vanilla-JS dashboard in
+`frontend/` are a separate interface kept in the development working copy — their layout is
+not the Streamlit one, and they are not hosted here.
+
+Three things make the published page look like a local `streamlit run`:
 
 * **Pinned versions.** `requirements.txt` fixes `streamlit==1.40.2`, `plotly==5.24.1`,
   `pandas==2.2.3` and `numpy==2.1.3`. A newer Streamlit renders the same script with a
