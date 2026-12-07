@@ -415,3 +415,35 @@ the report, so the numbers on the page are the numbers in the report.
 ```bash
 streamlit run streamlit_app.py
 ```
+
+## Deployment
+
+The dashboard is published from this repository at
+**<https://twinapu-digital-twin.onrender.com>** — a free Render web service
+(`srv-dcbdc549v7es738dt1l0`, Singapore, 0.1 CPU / 512 MB).
+
+| Setting | Value |
+|---|---|
+| Runtime | Python (`python`) |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `streamlit run streamlit_app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless true --browser.gatherUsageStats false` |
+| Auto-deploy | every push to `main` |
+
+Three things make the published page look like the local one:
+
+* **Pinned versions.** `requirements.txt` fixes `streamlit==1.40.2`, `plotly==5.24.1`,
+  `pandas==2.2.3` and `numpy==2.1.3`. A newer Streamlit renders the same script with a
+  different chrome (tab styling, status widget, spacing), which is why the pins are exact
+  rather than `>=`.
+* **`.python-version` = `3.12.11`.** Render's default interpreter is 3.14, which has no
+  `pandas 2.2.3` wheel; the file pins a version the pinned stack supports.
+* **Only the deployment subset is tracked.** `data/health_timeseries.csv`,
+  `models/metrics.json`, `models/transfer.json` and the two report files are everything the
+  page reads — see *What is in this repository* above.
+
+The service is on the free plan, so it sleeps after ~15 minutes idle and the first request
+afterwards takes 30–50 s to wake. `/_stcore/health` answers `ok` once it is awake.
+
+To redeploy elsewhere, point any Streamlit-capable host at `streamlit_app.py` with the same
+`requirements.txt` and a Python 3.12 interpreter; no build step and no data download are
+needed.
