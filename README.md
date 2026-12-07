@@ -14,20 +14,25 @@ The twin does four things:
 4. **Reconciles ideal and real behaviour** with a physics + ML hybrid model.
 
 ```
-frontend/            dashboard (vanilla JS + Chart.js, served by the API)
-backend/physics.py   first-principles reciprocating compressor model
-backend/cost.py      energy / maintenance cost model
-backend/simulate.py  physics-based data generator
-backend/data_prep.py raw 1.5 M-row log -> 5-minute analysis windows
-backend/train.py     calibration, hybrid models, health index, factor attribution
-backend/transfer.py  reuse study against the second compressor (MetroPT-2)
-backend/maintenance.py  health -> intervention date, RUL, work-order content
-scripts/sweep.py     parameter sweeps -> artifacts/analysis/*.json
-scripts/plot_sweeps.py  renders the sweep figures
-backend/app.py       FastAPI service + static hosting
-data/                derived windows, failure labels, provenance, health history
-models/              twin.joblib + metrics.json
+streamlit_app.py          the public dashboard (deployed on Render)
+backend/physics.py        first-principles reciprocating compressor model
+backend/cost.py           energy / maintenance cost model
+backend/maintenance.py    health -> intervention date, RUL, work-order content
+data/health_timeseries.csv  50,782 five-minute windows the dashboard reads
+models/metrics.json       calibration, hybrid accuracy, health components, provenance
+models/transfer.json      reuse study against the second compressor (MetroPT-2)
+Minor-Project-Report.pdf  the submitted report, served by the download tab
+Minor-Project-Report.docx  editable version of the same report
+requirements.txt          the four pinned packages (see Deployment)
+.python-version           Python 3.12.11, so the host builds the pinned stack
+.gitignore                keeps the local-only pipeline files out of git
 ```
+
+The pipeline that produces those artifacts — `backend/data_prep.py`,
+`train.py`, `transfer.py`, `simulate.py`, `app.py`, the `scripts/` folder, the
+`frontend/` dashboard and the trained `joblib` models — is not tracked here; it
+lives in the development working copy and is described in the report's appendix
+(see *What is in this repository* below).
 
 ## Run it
 
@@ -401,7 +406,8 @@ contents, list of figures and list of tables.
 This is the deployment subset: `streamlit_app.py`, the three backend modules it imports
 (`physics.py`, `cost.py`, `maintenance.py`), the five-minute window table
 (`data/health_timeseries.csv`), the two results files (`models/metrics.json`,
-`models/transfer.json`) and the report. The 1.5-million-row raw log, the second machine's
+`models/transfer.json`), the report, and the three files the host needs to build it
+(`requirements.txt`, `.python-version`, `.gitignore`). The 1.5-million-row raw log, the second machine's
 table, the trained `joblib` models and the build scripts stay out of the repository; the
 pieces of the pipeline that produce these artifacts are described in the report's appendix.
 
