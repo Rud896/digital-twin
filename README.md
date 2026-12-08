@@ -42,7 +42,8 @@ scripts/                     data fetch, training, sweeps, figures, deck, report
 artifacts/                   sweep results, report figures, deck renders
 Minor-Project-Report.pdf     the submitted report, served by the download tab
 Minor-Project-Report.docx    editable version of the same report
-GROUP_5_revised.pptx         the review deck
+GROUP_5_revised.pptx         the review deck, 28 slides
+GROUP_5_concise.pptx         the same deck cut to 21 slides for a 15–20 minute review
 requirements.txt             the four pinned packages (see Deployment)
 requirements-dev.txt         extra packages to rebuild figures, deck and PDF
 .python-version              Python 3.12.11, so the host builds the pinned stack

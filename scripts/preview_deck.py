@@ -126,10 +126,14 @@ def render(slide, path):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    prs = Presentation(str(ROOT / "GROUP_5_revised.pptx"))
+    args = sys.argv[1:]
+    name = "GROUP_5_revised.pptx"
+    if args and args[0].endswith(".pptx"):        # e.g. preview_deck.py GROUP_5_concise.pptx
+        name = args.pop(0)
+    prs = Presentation(str(ROOT / name))
     idxs = range(9, 15)
-    if len(sys.argv) > 1:
-        a, b = sys.argv[1].split("_")
+    if args:
+        a, b = args[0].split("_")
         idxs = range(int(a) - 1, int(b))
     all_over = {}
     for i in idxs:
@@ -137,7 +141,7 @@ def main():
         over = render(prs.slides[i], path)
         if over:
             all_over[i + 1] = over
-    print("rendered:", ", ".join(f"slide{i + 1:02d}" for i in idxs))
+    print(f"{name}: rendered", ", ".join(f"slide{i + 1:02d}" for i in idxs))
     if all_over:
         print("TEXT OVERFLOW (box too short for its text):")
         for sl, items in all_over.items():
