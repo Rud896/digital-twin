@@ -28,18 +28,19 @@ import pathlib
 import sys
 
 from pptx import Presentation
-from pptx.enum.text import PP_ALIGN
 from pptx.oxml.ns import qn
+from pptx.util import Emu, Inches
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from extend_deck import (ACCENT, DARK, HEAD, MIN_PT, MUTED, band, bullets,  # noqa: E402
-                         clear, panel, polish, rule, table, tb)
+                         clear, emit, panel, polish, rule, table, tb)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "GROUP_5_revised.pptx"
 OUT = ROOT / "GROUP_5_concise.pptx"
 
 LIT, GAP = 6, 8                    # 1-based positions in the source deck
+VALIDATION = 15                    # "Validation of the Twin & Next Steps"
 DROP = (4, 7, 9, 17, 18, 21, 23)
 
 
@@ -129,11 +130,47 @@ def slide_gap_objectives(slide) -> None:
          "Answer: one pipeline — calibrated physics → learned correction → held-out validation → transfer.")
 
 
+def trim_validation(slide) -> None:
+    """The concise deck keeps its own Next Step slide, so the third note here (transfer
+    study and commissioning data) repeated it: drop that note and let the title follow."""
+    head = slide.shapes.title
+    head.text = "Validation of the Twin"
+    for run in head.text_frame.paragraphs[0].runs:
+        run.font.name = "Times New Roman"
+
+    for sh in slide.shapes:
+        if sh.has_text_frame and sh.text_frame.text.startswith("Out-of-sample accuracy"):
+            tf = sh.text_frame
+            tf.clear()
+            emit(tf.paragraphs[0],
+                 "Out-of-sample accuracy and detection on the four reported leaks.",
+                 MIN_PT, False, HEAD)
+
+    for note in [sh for sh in slide.shapes
+                 if sh.has_text_frame and sh.text_frame.text.strip() == "Next steps"]:
+        y = note.top
+        doomed = [note]
+        for sh in slide.shapes:                    # its rule and its body, both left-aligned
+            if sh is note or abs(sh.left - note.left) > Inches(0.01):
+                continue
+            if abs(sh.top - (y + Inches(0.34))) < Inches(0.01) or \
+                    abs(sh.top - (y + Inches(0.42))) < Inches(0.01):
+                doomed.append(sh)
+        for sh in doomed:
+            sh._element.getparent().remove(sh._element)
+
+    for sh in slide.shapes:                        # close the panel around the two notes left
+        if (abs(Emu(sh.left).inches - 7.10) < 0.02 and abs(Emu(sh.top).inches - 1.44) < 0.02
+                and abs(Emu(sh.width).inches - 5.68) < 0.02):
+            sh.height = Inches(2.72)
+
+
 # --------------------------------------------------------------------------- main
 def main() -> None:
     prs = Presentation(str(SRC))
     slide_literature(prs.slides[LIT - 1])
     slide_gap_objectives(prs.slides[GAP - 1])
+    trim_validation(prs.slides[VALIDATION - 1])
     drop_slides(prs, DROP)
     polish(prs)
     prs.save(str(OUT))

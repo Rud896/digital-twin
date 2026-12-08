@@ -278,6 +278,23 @@ def add_cosupervisor(slide) -> None:
             run.font.bold = bold
 
 
+def fix_intro(slide) -> None:
+    """Slide 3: the definition wrapped to two lines inside a 0.40 in box and ran into the
+    diagram placeholder below it. At 16 pt -- the deck's body size -- it holds one line."""
+    for sh in slide.shapes:
+        if not (sh.has_text_frame and sh.text_frame.text.startswith("A virtual replica")):
+            continue
+        place(sh, 0.44, 1.74, 11.80, 0.40)
+        tf = sh.text_frame
+        tf.word_wrap = True
+        tf.auto_size = MSO_AUTO_SIZE.NONE
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        for para in tf.paragraphs:
+            for run in para.runs:
+                run.font.name = FONT
+                run.font.size = Pt(MIN_PT)
+
+
 def add_motivation_cites(slide) -> None:
     """Slide 2: number the three problem statements to the reference list and add the
     source line. The incident captions are photographs from press reports."""
@@ -844,6 +861,7 @@ def main() -> None:
     slides = list(prs.slides)
     add_cosupervisor(slides[0])
     add_motivation_cites(slides[1])
+    fix_intro(slides[2])
 
     lst = prs.slides._sldIdLst
     els = list(lst)
