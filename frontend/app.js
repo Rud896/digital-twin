@@ -680,10 +680,183 @@ async function loadTransfer() {
     `Zero target data: the MetroPT-3 model alone beats the pure physics model by <b>${num(zsGain, 0)} %</b> on running windows (${num(t.zero_shot_running, 2)} A vs ${num(t.physics_only_running, 2)} A) — some of the twin does survive the move.`,
     `With half a day of target data the transfer layer is <b>${num(gainFirst, 0)} %</b> better than a model trained from scratch on the same half day (${num(first.transfer_finetune_running, 3)} vs ${num(first.scratch_running, 3)} A on running windows).`,
     last ? `By ${last.days} days the two converge (${num(Math.abs(gainLast), 0)} % apart): once there is enough target data, starting from scratch is just as good.` : "",
+    first ? `Both fitted arms see the same windows: the from-scratch model and the fine-tune layer are each fitted on exactly <b>${first.windows.toLocaleString()}</b> target windows at half a day (and the same count at every k), never on the rest of the record, and the holdout days appear in neither fit.` : "",
+    t.protocol ? `Protocol carried with the results: ${t.protocol.fit_rows}; ${t.protocol.holdout}.` : "",
     `A one-number offset layer was tested and did not help — a constant correction cannot follow a machine that idles at 0.04 A and runs at 4 A.`,
     `Transfer used only ${t.source.features.length} signals that mean the same thing on both machines; no ambient, no site channel.`,
     `Target: ${t.source.target}, ${t.target_span.join(" → ")}, ${t.target_running_windows.toLocaleString()} running windows of ${t.target_windows.toLocaleString()} (${num(t.running_share_pct, 0)} % duty).`,
   ].filter(Boolean).map((x) => `<li>${x}</li>`).join("");
+}
+
+/* ---------------- replay ---------------- */
+let RP = null;                       // {data, i, rate, timer}
+const RP_WINDOW = 140;               // points kept on the live trace
+
+const rpFmtDate = (d) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}T` +
+  `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+const rpDate = (s) => new Date(String(s).slice(0, 19).replace(" ", "T"));
+const rpIso = (s) => (s ? rpFmtDate(rpDate(s)) : "");
+const rpShift = (s, days) => {
+  const d = rpDate(s);
+  d.setDate(d.getDate() - days);
+  return rpFmtDate(d);
+};
+const rpTickLabel = (s) => {
+  const d = rpDate(s);
+  return `${d.toLocaleDateString("en-GB", { month: "short", day: "numeric" })} ` +
+    `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+function rpSchematic(p) {
+  const loaded = p.load > 0.5;
+  const off = p.current !== null && p.current !== undefined && p.current < 0.5;
+  const comp = $("#apu-comp");
+  comp.className = "apu-node apu-comp " + (loaded ? "loaded" : off ? "off" : "idle");
+  $("#apu-state").textContent = loaded ? "loaded" : off ? "stopped" : "unloaded";
+  $("#apu-tp2").textContent = num(p.discharge, 2);
+  $("#apu-tp3").textContent = num(p.tp3, 2);
+  $("#apu-dv").textContent = num(p.dv, 2);
+  $("#apu-oil").textContent = num(p.oil, 1);
+  $("#apu-current").textContent = num(p.current, 2);
+  $("#apu-recv").textContent = num(p.receiver, 2);
+  $("#apu-pred").textContent = num(p.current_pred, 2);
+  $("#apu-health").textContent = num(p.health, 0);
+  $("#apu-level").style.height = `${Math.max(2, Math.min(100, ((p.receiver || 0) / 12) * 100))}%`;
+  const leak = $("#apu-leak");
+  leak.textContent = p.leak === null || p.leak === undefined
+    ? "leak —" : `leak ${num(p.leak, 3)} bar/min`;
+  leak.className = "apu-leak" + (p.leak > 0.02 ? " hot" : "");
+}
+
+function rpReadouts(p) {
+  const cells = [
+    ["Measured current", num(p.current, 2) + " A"],
+    ["Twin current", num(p.current_pred, 2) + " A"],
+    ["Oil · measured / twin", `${num(p.oil, 1)} / ${num(p.oil_pred, 1)} °C`],
+    ["Discharge · TP2", num(p.discharge, 2) + " bar"],
+    ["Reservoir", num(p.receiver, 2) + " bar"],
+    ["Health index", num(p.health, 0)],
+  ];
+  $("#rp-kpis").innerHTML = cells.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
+  $("#rp-clock").textContent = RP ? String(RP.data.points[RP.i].t).slice(0, 16) : "—";
+  const share = RP ? Math.round((100 * (RP.i + 1)) / RP.data.points.length) : 0;
+  $("#rp-progress").style.width = `${share}%`;
+}
+
+function rpChartBuild() {
+  kill("replay");
+  kill("replay2");
+  charts.replay = new Chart($("#chart-replay"), {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: [
+        { label: "measured", data: [], borderColor: "#42535f", borderWidth: 1.8, pointRadius: 0, tension: 0.15 },
+        { label: "twin", data: [], borderColor: "#2b6b8a", borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.15 },
+      ],
+    },
+    options: opts({ y: "A", legend: true, yMin: 0 }),
+  });
+  const o2 = opts({ y: "bar(g)", legend: true, yMin: 0 });
+  o2.scales.y1 = {
+    position: "right", grid: { display: false }, ticks: { color: "#93a1ab" },
+    title: { display: true, text: "°C", color: "#93a1ab", font: { size: 10 } },
+  };
+  charts.replay2 = new Chart($("#chart-replay-2"), {
+    data: {
+      labels: [],
+      datasets: [
+        { type: "line", label: "reservoir", data: [], borderColor: "#2f7355", borderWidth: 1.4, pointRadius: 0, tension: 0.2, yAxisID: "y" },
+        { type: "line", label: "oil", data: [], borderColor: "#9a6a12", borderWidth: 1.2, pointRadius: 0, tension: 0.25, yAxisID: "y1" },
+      ],
+    },
+    options: o2,
+  });
+}
+
+function rpPaint() {
+  if (!RP) return;
+  const pts = RP.data.points;
+  const i = Math.min(RP.i, pts.length - 1);
+  RP.i = i;
+  const p = pts[i];
+  rpSchematic(p);
+  rpReadouts(p);
+
+  const lo = Math.max(0, i - RP_WINDOW + 1);
+  const buf = pts.slice(lo, i + 1);
+  const labels = buf.map((q) => rpTickLabel(q.t));
+  if (charts.replay) {
+    charts.replay.data.labels = labels;
+    charts.replay.data.datasets[0].data = buf.map((q) => q.current);
+    charts.replay.data.datasets[1].data = buf.map((q) => q.current_pred);
+    charts.replay.update("none");
+  }
+  if (charts.replay2) {
+    charts.replay2.data.labels = labels;
+    charts.replay2.data.datasets[0].data = buf.map((q) => q.receiver);
+    charts.replay2.data.datasets[1].data = buf.map((q) => q.oil);
+    charts.replay2.update("none");
+  }
+
+  let err = 0, seen = 0, act = 0;
+  for (let k = 0; k <= i; k += 1) {
+    const q = pts[k];
+    if (q.current === null || q.current_pred === null) continue;
+    err += Math.abs(q.current_pred - q.current);
+    act += q.current;
+    seen += 1;
+  }
+  $("#rp-err").textContent = seen ? num(err / seen, 3) : "—";
+  $("#rp-err-pct").textContent = seen && act ? num((100 * err) / act, 1) : "—";
+}
+
+async function rpLoad(start, end) {
+  rpStop();
+  const q = new URLSearchParams({ max_points: "4000" });
+  if (start) q.set("start", start);
+  if (end) q.set("end", end);
+  const d = await API(`/api/replay?${q}`);
+  RP = { data: d, i: 0, rate: +$("#rp-rate").value, timer: null };
+  $("#rp-start").value = rpIso(d.from);
+  $("#rp-end").value = rpIso(d.to);
+  $("#rp-start").min = rpIso(d.available.from);
+  $("#rp-end").max = rpIso(d.available.to);
+  $("#rp-available").textContent = `${d.available.from.slice(0, 10)} → ${d.available.to.slice(0, 10)}`;
+  $("#rp-span").textContent = `${d.points.length.toLocaleString()} windows · ${d.step_minutes} min apart`;
+  rpChartBuild();
+  rpPaint();
+  rpStart();
+}
+
+function rpTick() {
+  if (!RP) return;
+  const step = Math.max(1, Math.round(RP.rate / 25));   // keep the timer at <= 25 fps
+  RP.i = Math.min(RP.i + step, RP.data.points.length - 1);
+  rpPaint();
+  if (RP.i >= RP.data.points.length - 1) rpStop();
+}
+
+function rpStart() {
+  if (!RP || RP.timer) return;
+  if (RP.i >= RP.data.points.length - 1) { RP.i = 0; rpPaint(); }
+  RP.timer = setInterval(rpTick, Math.max(1000 / RP.rate, 40));
+  $("#rp-play").textContent = "Pause";
+}
+
+function rpStop() {
+  if (RP && RP.timer) { clearInterval(RP.timer); RP.timer = null; }
+  const b = $("#rp-play");
+  if (b) b.textContent = "Play";
+}
+
+let rpTimer = null;
+function rpReload() {
+  clearTimeout(rpTimer);
+  rpTimer = setTimeout(() => {
+    rpLoad($("#rp-start").value || undefined, $("#rp-end").value || undefined).catch((e) => console.error(e));
+  }, 400);
 }
 
 /* ---------------- routing ---------------- */
@@ -692,11 +865,13 @@ const TITLES = {
   maintenance: ["Maintenance planner", "Health-based scheduling against the operator's failure history"],
   cost: ["Energy & cost", "What it costs to run this machine at the conditions you set"],
   simulator: ["Twin simulator", "Generate sensor data from first principles, then read the KPIs"],
+  replay: ["Replay on logged data", "Rewind the twin over the recorded windows, live, at your own rate"],
   model: ["Model card", "How the hybrid model was built and how well it performs"],
   transfer: ["Transfer learning", "Reusing this twin on a different compressor with a fraction of the data"],
 };
 
 async function activate(tab) {
+  if (tab !== "replay") rpStop();
   $$(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $$(".tab").forEach((s) => s.classList.toggle("active", s.id === `tab-${tab}`));
   $("#page-title").textContent = TITLES[tab][0];
@@ -710,6 +885,7 @@ async function activate(tab) {
     else if (tab === "model") await loadModel();
     else if (tab === "transfer") await loadTransfer();
     else if (tab === "simulator" && !SIM_DONE) await runSim();
+    else if (tab === "replay") { if (!RP) await rpLoad(); else rpStart(); }
   } catch (e) {
     console.error(e);
   }
@@ -728,6 +904,33 @@ $$("#range-seg button").forEach((b) => b.addEventListener("click", async () => {
 
 $("#sim-run").addEventListener("click", runSim);
 bindCost();
+
+$("#rp-play").addEventListener("click", () => {
+  if (!RP) { rpLoad().catch((e) => console.error(e)); return; }
+  if (RP.timer) rpStop(); else rpStart();
+});
+$("#rp-reset").addEventListener("click", () => {
+  if (!RP) return;
+  RP.i = 0;
+  rpPaint();
+});
+$("#rp-rate").addEventListener("input", () => {
+  const rate = +$("#rp-rate").value;
+  $("#rp-rate-label").textContent = rate;
+  if (!RP) return;
+  RP.rate = rate;
+  if (RP.timer) { rpStop(); rpStart(); }
+});
+$("#rp-start").addEventListener("change", rpReload);
+$("#rp-end").addEventListener("change", rpReload);
+$$("#rp-presets button").forEach((b) => b.addEventListener("click", async () => {
+  $$("#rp-presets button").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on");
+  if (!RP) await rpLoad();
+  const avail = RP.data.available;
+  const days = +b.dataset.days;
+  await rpLoad(days === 0 ? rpIso(avail.from) : rpShift(avail.to, days), rpIso(avail.to));
+}));
 
 /* ---------------- boot ---------------- */
 function showBootError(msg) {

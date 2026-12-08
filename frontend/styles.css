@@ -248,11 +248,56 @@ small{font-size:11.5px;color:var(--muted);font-weight:500}
 .footer{display:flex;justify-content:space-between;gap:20px;margin-top:24px;padding-top:14px;
   border-top:1px solid var(--line);font-size:10.5px;color:var(--muted)}
 
+/* replay: the air production unit schematic and its controls */
+.apu{display:flex;flex-direction:column;gap:7px;padding:12px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:5px}
+.apu-row{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}
+.apu-node{flex:1 1 150px;min-width:150px;background:var(--surface);border:1px solid var(--line-strong);
+  border-radius:4px;padding:9px 10px}
+.apu-name{display:flex;justify-content:space-between;align-items:center;gap:6px;
+  font-size:12px;font-weight:600}
+.apu-sub{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:2px}
+.apu-vals{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px;font-size:10.5px;color:var(--muted)}
+.apu-vals b{color:var(--ink);font-weight:600}
+.apu-arrow{align-self:center;flex:0 0 16px;height:1px;background:var(--line-strong);position:relative}
+.apu-arrow::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;
+  border-left-color:var(--line-strong)}
+.apu-comp{transition:border-color .25s,box-shadow .25s,opacity .25s}
+.apu-comp.loaded{border-color:var(--ok);box-shadow:inset 0 0 0 1px rgba(47,115,85,.22)}
+.apu-comp.idle{border-color:var(--warn)}
+.apu-comp.off{opacity:.6}
+.apu-state{font-size:9px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;
+  color:var(--muted);background:var(--surface-2);border:1px solid var(--line);
+  border-radius:3px;padding:1px 5px;white-space:nowrap}
+.apu-comp.loaded .apu-state{color:var(--ok);background:var(--ok-soft);border-color:#cfe0d6}
+.apu-comp.idle .apu-state{color:var(--warn);background:var(--warn-soft);border-color:#e8d8b6}
+.apu-down{font-size:10px;color:var(--dim);text-align:center;letter-spacing:.04em}
+.apu-tank-body{position:relative;height:32px;margin-top:7px;background:var(--surface-2);
+  border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
+.apu-tank-body i{position:absolute;left:0;bottom:0;width:100%;height:0;background:var(--accent-soft);
+  border-top:1px solid var(--accent);transition:height .35s ease}
+.apu-leak{color:var(--muted)}
+.apu-leak.hot{color:var(--bad);font-weight:600}
+.apu-twin{border-style:dashed}
+.rp-presets{margin-top:12px;width:100%}
+.rp-presets button{flex:1}
+.rp-buttons{display:flex;gap:8px;margin-top:12px}
+.rp-buttons .primary{margin-top:0;width:auto;flex:1.4}
+.rp-buttons .btn{flex:1;justify-content:center}
+.rp-progress{height:4px;border-radius:2px;background:var(--line);margin-top:12px;overflow:hidden}
+.rp-progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .12s linear}
+.form label.rp-wide{grid-template-columns:1fr auto}
+.form label.rp-wide input{grid-column:1/-1;width:100%;text-align:left}
+.form input[type="range"]{width:110px;padding:0;background:none;border:0;accent-color:var(--accent)}
+#rp-kpis b{font-size:13px}
+
 @media(max-width:1180px){
   .grid-top{grid-template-columns:1fr 1fr}
   .next-maint{grid-column:span 2}
   .grid-cost{grid-template-columns:1fr}
   .method{grid-template-columns:1fr 1fr}
+  .apu-node{flex:1 1 45%}
+  .apu-arrow{display:none}
 }
 @media(max-width:860px){
   .app{grid-template-columns:1fr}

@@ -115,7 +115,8 @@ Output: `TwinAPU-technical-explanation.pdf`, with a table of contents and PDF bo
 
 `backend/export_static.py` inlines the dashboard, Chart.js, the trained data and a
 JavaScript port of the physics / cost / simulator models into one file:
-**`TwinAPU-portable.html`** (~0.5 MB).
+**`TwinAPU-portable.html`** (~2 MB, of which 1.7 MB is data: the 30-day replay buffer accounts
+for most of the growth).
 
 ```bash
 cd backend && python export_static.py
@@ -194,6 +195,35 @@ demand, capacity, leakage and degradation, then reports cost per hour / day / mo
 year, per 1 000 m³, energy, CO₂, the leakage share and sensitivities (1 bar of pressure,
 10 °C cooler intake, leak repaired).
 
+## Live replay on logged data
+
+The **Replay** tab answers a different question from the simulator: not "what would the twin
+say under this scenario" but "what did the twin say at the time, window by window".
+`GET /api/replay` returns the logged windows between any two timestamps, and the tab plays
+them in order:
+
+* **range** — a start and end datetime, or the 24 h / 7 d / 30 d / whole-record presets
+* **rate** — 1 to 120 windows per second, adjustable while it runs, plus play / pause and
+  back-to-start
+* **live trace** — measured motor current against the twin's prediction for the same window,
+  with reservoir pressure and oil temperature on a second axis, redrawn as each window lands
+* **readouts** — cursor timestamp, measured and twin current, oil, discharge, reservoir and
+  health index, all for the window under the cursor
+
+Nothing is recomputed during playback: the twin prediction is stored alongside every logged
+window by `backend/train.py`, so the replay compares the model against what the machine
+actually drew at that moment.
+
+Above the controls sits a schematic of the **air production unit that produced the data**
+(Metro do Porto APU): intake filter, the oil-lubricated compressor on its three-phase motor
+with the COMP intake and DV outlet valves, the cyclonic separator with the H1 purge, the
+twin-tower desiccant dryer (TOWERS), the pneumatic panel with its pressure switch and
+flowmeter, and the train reservoirs feeding the doors, brakes and suspension control. The
+values on it are the dataset's own channels — TP2, TP3, DV_pressure, Reservoirs,
+Oil_temperature, Motor_current — so the picture and the numbers describe the same machine.
+The compressor box changes state (loaded / unloaded / stopped) and the reservoir fills, both
+following the replay cursor.
+
 ## API
 
 > These routes are served by `backend/app.py` (FastAPI) from a clone. The static deployment
@@ -205,6 +235,7 @@ year, per 1 000 m³, energy, CO₂, the leakage share and sensitivities (1 bar o
 |---|---|---|
 | GET | `/api/overview` | live state, KPIs, health, next maintenance |
 | GET | `/api/timeseries?hours=168` | measured vs twin, health, pressure |
+| GET | `/api/replay?start=…&end=…` | logged windows for the replay panel, any range |
 | GET | `/api/maintenance` | full schedule + component actions + back-test |
 | POST | `/api/cost` | cost model |
 | POST | `/api/simulate` | generate a scenario with the physics twin |
@@ -315,6 +346,13 @@ Protocol: the MetroPT-3 twin is applied to the new machine, and the target is as
 different amounts of data (2 hours to two weeks, sampled across the whole record). Every
 variant is scored on the same day-interleaved holdout (every third calendar day).
 
+Both fitted arms see the **same** k-day window and nothing else: the from-scratch model is
+fitted on those windows alone, and the fine-tune layer is fitted on the same windows on top
+of the transferred twin. Training the from-scratch model on the whole record and comparing it
+with a fine-tune fitted on hours would not be a like-for-like comparison, so the study does
+not do that; `models/transfer.json → protocol` records the rule and every curve point carries
+`train_windows_both_arms`, the shared row count (`backend/transfer.py` re-checks it).
+
 | Target data | From scratch | Twin + fine-tune | Scratch MAE, running only | Transfer MAE, running only |
 |---|---|---|---|---|
 | 0 (zero-shot) | — | 0.958 A | — | 1.225 A |
@@ -408,7 +446,8 @@ explicitly instead, which is fast and correct.
 The dashboard follows high-performance-HMI conventions rather than a dark "dashboard template"
 look: a neutral light canvas, flat white surfaces separated by hairline rules, one steel-blue
 accent, and colour reserved for state (green healthy, amber watch, red alarm) instead of used
-decoratively. Numbers are tabular so live values do not shift width, and every card is either a
+decoratively. The Replay tab carries the one drawn view: a labelled air-production-unit
+schematic whose readings are the dataset's own channels rather than decoration. Numbers are tabular so live values do not shift width, and every card is either a
 KPI row, one dominant chart or a short table — the pattern used by Siemens Insights Hub asset
 pages, AWS IoT TwinMaker panels and the Equinor dashboard guidelines.
 

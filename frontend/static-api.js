@@ -35,6 +35,27 @@
         const set = bundle.timeseries;
         return jsonResponse(set[hours] || set["168"] || set[Object.keys(set)[0]]);
       }
+      if (path === "/api/replay") {
+        const q = new URLSearchParams(raw.split("?")[1] || "");
+        const src = bundle.replay;
+        if (!src) return jsonResponse({ detail: "no replay buffer in this build" }, 404);
+        const from = q.get("start") ? new Date(q.get("start")).getTime() : null;
+        const to = q.get("end") ? new Date(q.get("end")).getTime() : null;
+        let pts = src.points.filter((p) => {
+          const t = new Date(p.t).getTime();
+          return (from === null || t >= from) && (to === null || t <= to);
+        });
+        let factor = Math.max(Math.round((+q.get("step_minutes") || src.step_minutes) / src.step_minutes), 1);
+        if (factor > 1) pts = pts.filter((_, i) => i % factor === 0);
+        const cap = +q.get("max_points") || 2000;
+        while (pts.length > cap) { pts = pts.filter((_, i) => i % 2 === 0); factor *= 2; }
+        if (!pts.length) return jsonResponse({ detail: "no windows in range" }, 404);
+        return jsonResponse({
+          from: pts[0].t, to: pts[pts.length - 1].t,
+          step_minutes: src.step_minutes * factor, window_minutes: src.window_minutes || 5,
+          available: src.available, points: pts, failures: src.failures || [],
+        });
+      }
       if (path === "/api/cost") return jsonResponse(bundle.cost_seed);
       if (bundle.endpoints[path]) return jsonResponse(bundle.endpoints[path]);
       return jsonResponse({ detail: "not found in static bundle" }, 404);

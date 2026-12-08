@@ -18,6 +18,8 @@ import json
 import pathlib
 import sys
 
+import pandas as pd
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
@@ -32,6 +34,7 @@ CHART_SLOT = '<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/char
 JS_SLOT = '<script src="app.js"></script>'
 
 RANGES = (24, 168, 720)
+REPLAY_DAYS = 30          # history embedded for the replay panel, at 5-minute resolution
 
 
 def clean(o):
@@ -64,6 +67,8 @@ def build_bundle() -> dict:
             "/api/transfer": clean(api.transfer_study()),
         },
         "timeseries": {str(h): clean(api.timeseries(hours=h, max_points=480)) for h in RANGES},
+        "replay": clean(api.replay(start=str(api.NOW - pd.Timedelta(days=REPLAY_DAYS)),
+                                    end=None, step_minutes=5, max_points=10000)),
         "cost_seed": {
             "defaults": clean(seed["defaults"]),
             "live_reference": clean(seed["live_reference"]),
@@ -106,7 +111,8 @@ def main() -> None:
     windows = bundle["endpoints"]["/api/overview"]["kpis"]
     print(f"built {OUT.name}: {OUT.stat().st_size / 1e6:.2f} MB")
     print(f"  wrote        {SITE.relative_to(ROOT)} (served by the static site)")
-    print(f"  bundle data   {len(payload) / 1e3:.0f} kB  (timeseries for {', '.join(map(str, RANGES))} h)")
+    print(f"  bundle data   {len(payload) / 1e3:.0f} kB  (timeseries for {', '.join(map(str, RANGES))} h, "
+          f"replay {len(bundle['replay']['points'])} windows over {REPLAY_DAYS} d)")
     print(f"  chart.js      {len(chart_js) / 1e3:.0f} kB inlined")
     print(f"  as of         {bundle['endpoints']['/api/healthz']['as_of']}")
     print(f"  health        {windows['health']}  status {windows['status']}  "

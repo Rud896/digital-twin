@@ -9,7 +9,7 @@ Ways to build the target twin, all scored on the same held-out target windows:
 
   physics only     first-principles model, gain calibrated on the target
   zero-shot        the MetroPT-3 residual model applied unchanged
-  from scratch     a residual model trained only on the target's first k days
+  from scratch     a residual model trained on the same k days and nothing else
   + linear layer   zero-shot, then two coefficients fitted on k days
   + fine-tune      zero-shot, then a small residual model fitted on k days
 
@@ -149,7 +149,9 @@ def evaluate(w: pd.DataFrame, src) -> dict:
     day = w["timestamp"].dt.floor("D")
     is_hold = (day.rank(method="dense") % 3 == 0)
     head, hold = w[~is_hold], w[is_hold]
-    t0 = head["timestamp"].min()
+    shared = set(head["timestamp"].dt.floor("D")) & set(hold["timestamp"].dt.floor("D"))
+    if shared:
+        raise SystemExit(f"invalid split: {len(shared)} days appear in both fit and score")
 
     running = (hold["load_frac"] > 0.2).to_numpy()
     if running.sum() < 200:
@@ -181,6 +183,16 @@ def evaluate(w: pd.DataFrame, src) -> dict:
         "target_span": [str(w["timestamp"].min())[:10], str(w["timestamp"].max())[:10]],
         "holdout_span": [str(hold["timestamp"].min())[:10], str(hold["timestamp"].max())[:10]],
         "curve": [],
+        "protocol": {
+            "fit_rows": "both fitted arms see the same k-day window, and only that window",
+            "scratch": "gradient boosting on the k-day target windows alone",
+            "fine_tune": "residual layer on the transferred twin, same k-day target windows",
+            "sample": "k days drawn uniformly across the non-holdout days, seed 7",
+            "holdout": "every third calendar day; excluded from both arms",
+            "holdout_days_shared": 0,
+            "scored_on": "identical holdout windows for every variant",
+            "sample_seed": 7,
+        },
         "source": {"dataset": "MetroPT-3", "target": "MetroPT-2",
                    "target_license": "CC BY 4.0",
                    "target_source": "Zenodo record 7766691 (Veloso, Gama, Ribeiro, Pereira, 2022)",
@@ -197,6 +209,9 @@ def evaluate(w: pd.DataFrame, src) -> dict:
         sel = head.sample(n=n_take, random_state=7).sort_values("timestamp")
         if len(sel) < 100:
             continue
+        # `sel` is the whole training set for BOTH fitted arms. The from-scratch model is
+        # not allowed to see the rest of the record: otherwise it would be compared with a
+        # fine-tuned twin that only ever saw k days, which is not the question the study asks.
         X = sel[TRANSFER_FEATURES].astype(float)
         y = sel["i_mean"].to_numpy()
         src_sel = sel["phys_current"].to_numpy() + src.predict(
@@ -220,9 +235,12 @@ def evaluate(w: pd.DataFrame, src) -> dict:
         pred_off = zero + offset
         pred_fine = zero + fine.predict(Xh.assign(phys=zero))
 
+        if len(X) != len(sel):
+            raise SystemExit("the two arms were handed different training rows")
         out["curve"].append({
             "days": k,
             "windows": int(len(sel)),
+            "train_windows_both_arms": int(len(sel)),
             "scratch_mae": round(mae(pred_scratch), 4),
             "transfer_linear_mae": round(mae(pred_off), 4),
             "transfer_finetune_mae": round(mae(pred_fine), 4),
@@ -234,7 +252,7 @@ def evaluate(w: pd.DataFrame, src) -> dict:
             "transfer_finetune_r2": round(r2(pred_fine), 4),
         })
         c = out["curve"][-1]
-        print(f"  {k:>4g} d ({len(sel):5d} win) all: scratch {c['scratch_mae']:.3f} | "
+        print(f"  {k:>4g} d ({len(sel):5d} win, both arms) all: scratch {c['scratch_mae']:.3f} | "
               f"offset {c['transfer_linear_mae']:.3f} | fine {c['transfer_finetune_mae']:.3f} || "
               f"running: {c['scratch_running']:.3f} / {c['transfer_linear_running']:.3f} / "
               f"{c['transfer_finetune_running']:.3f}")

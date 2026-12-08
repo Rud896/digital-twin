@@ -47,7 +47,8 @@ def _load():
     art = joblib.load(MODELS / "twin.joblib")
     h = pd.read_csv(DATA / "health_timeseries.csv", parse_dates=["timestamp"])
     w = pd.read_csv(DATA / "windows_5min.csv", parse_dates=["timestamp"])
-    extra = ["reservoirs", "reservoirs_min", "tp3", "run_frac", "ambient_c", "impulses"]
+    extra = ["reservoirs", "reservoirs_min", "tp3", "dv_pressure", "h1", "run_frac",
+             "ambient_c", "impulses"]
     m = h.merge(w[["timestamp"] + extra], on="timestamp", how="left").sort_values("timestamp")
     metrics = json.loads((MODELS / "metrics.json").read_text())
     return art, m, metrics
@@ -240,6 +241,61 @@ def timeseries(hours: int = Query(168, ge=1, le=5000), max_points: int = 480):
             "load": _f(r.load_frac, 2),
             "leak": _f(r.decay_bar_per_min, 4),
         } for r in d.itertuples()],
+        "failures": [{"start": f["start"], "end": f["end"], "type": f["type"]}
+                     for f in METRICS["dataset"]["failures"]],
+    }
+
+
+@app.get("/api/replay")
+def replay(start: Optional[str] = None, end: Optional[str] = None,
+           step_minutes: int = Query(5, ge=5, le=120),
+           max_points: int = Query(2000, ge=50, le=20000)):
+    """
+    Historical windows for the replay panel: the twin rewound over a chosen range.
+
+    The dashboard walks these points one at a time at a rate the operator sets, so the
+    panels show what the twin said window by window instead of a finished chart. Every
+    point carries the same fields as /api/timeseries plus the load state, so the live
+    trace and the measured-vs-twin comparison are read from one array.
+    """
+    try:
+        lo = pd.to_datetime(start) if start else NOW - pd.Timedelta(days=7)
+        hi = pd.to_datetime(end) if end else NOW
+    except (ValueError, TypeError):
+        raise HTTPException(400, "start/end must be ISO timestamps")
+    if hi <= lo:
+        raise HTTPException(400, "end must be after start")
+
+    df = M[(M["timestamp"] >= lo) & (M["timestamp"] <= hi)]
+    if df.empty:
+        raise HTTPException(404, "no windows in range")
+    stride = max(int(round(step_minutes / 5.0)), 1)       # windows are 5 minutes wide
+    df = df.iloc[::stride]
+    while len(df) > max_points:                           # thin further rather than truncate
+        df = df.iloc[::2]
+        stride *= 2
+
+    return {
+        "from": str(df["timestamp"].min()),
+        "to": str(df["timestamp"].max()),
+        "step_minutes": int(stride * 5),
+        "window_minutes": 5,
+        "available": {"from": str(M["timestamp"].min()), "to": str(NOW)},
+        "points": [{
+            "t": str(r.timestamp),
+            "current": _f(r.i_mean, 2),
+            "current_pred": _f(r.pred_current, 2),
+            "current_physics": _f(r.phys_current, 2),
+            "oil": _f(r.oil_t, 1),
+            "oil_pred": _f(r.pred_oil, 1),
+            "discharge": _f(r.p_discharge_bar_g, 2),
+            "tp3": _f(r.tp3, 2),
+            "dv": _f(r.dv_pressure, 2),
+            "receiver": _f(r.reservoirs - 1.01325, 2),
+            "load": _f(r.load_frac, 2),
+            "leak": _f(r.decay_bar_per_min, 4),
+            "health": _f(r.health, 1),
+        } for r in df.itertuples()],
         "failures": [{"start": f["start"], "end": f["end"], "type": f["type"]}
                      for f in METRICS["dataset"]["failures"]],
     }

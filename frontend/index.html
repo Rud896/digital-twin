@@ -37,6 +37,7 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
       <button class="nav-item" data-tab="maintenance"><span>⛭</span>Maintenance</button>
       <button class="nav-item" data-tab="cost"><span>$</span>Energy &amp; cost</button>
       <button class="nav-item" data-tab="simulator"><span>▶</span>Simulator</button>
+      <button class="nav-item" data-tab="replay"><span>⏚</span>Replay</button>
       <button class="nav-item" data-tab="model"><span>ƒ</span>Model card</button>
       <button class="nav-item" data-tab="transfer"><span>⇄</span>Transfer</button>
     </nav>
@@ -290,6 +291,128 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
           <div class="card">
             <div class="card-head"><h3>Against a healthy machine</h3></div>
             <div class="savings" id="sim-compare"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= REPLAY ================= -->
+    <section class="tab" id="tab-replay">
+      <div class="card">
+        <div class="card-head"><h3 id="apu-title">Air production unit — the machine in the dataset</h3>
+          <span class="hint" id="apu-head">MetroPT-3 · Porto metro train APU-01</span></div>
+
+        <div class="apu" id="apu">
+          <div class="apu-row">
+            <div class="apu-node">
+              <div class="apu-name">Intake filter</div>
+              <div class="apu-sub">duct on the roof, solid particles</div>
+            </div>
+            <div class="apu-arrow"></div>
+
+            <div class="apu-node apu-comp" id="apu-comp">
+              <div class="apu-name">Compressor <span class="apu-state" id="apu-state">—</span></div>
+              <div class="apu-sub">three-phase motor · oil-lubricated · COMP intake, DV outlet</div>
+              <div class="apu-vals">
+                <span>TP2 <b id="apu-tp2">—</b> bar</span>
+                <span>oil <b id="apu-oil">—</b> °C</span>
+                <span>motor <b id="apu-current">—</b> A</span>
+              </div>
+            </div>
+            <div class="apu-arrow"></div>
+
+            <div class="apu-node">
+              <div class="apu-name">Cyclone + H1</div>
+              <div class="apu-sub">oil/water separator, H1 purge at 10.2 bar</div>
+            </div>
+            <div class="apu-arrow"></div>
+
+            <div class="apu-node">
+              <div class="apu-name">Dryer · twin towers</div>
+              <div class="apu-sub">desiccant towers alternate · TOWERS</div>
+              <div class="apu-vals"><span>DV <b id="apu-dv">—</b> bar</span></div>
+            </div>
+            <div class="apu-arrow"></div>
+
+            <div class="apu-node">
+              <div class="apu-name">Pneumatic panel</div>
+              <div class="apu-sub">pressure switch · flowmeter</div>
+              <div class="apu-vals"><span>TP3 <b id="apu-tp3">—</b> bar</span></div>
+            </div>
+          </div>
+
+          <div class="apu-down">↓ air to the train</div>
+
+          <div class="apu-row">
+            <div class="apu-node apu-tank">
+              <div class="apu-name">Reservoirs</div>
+              <div class="apu-tank-body"><i id="apu-level"></i></div>
+              <div class="apu-vals"><span><b id="apu-recv">—</b> bar</span>
+                <span class="apu-leak" id="apu-leak">leak — bar/min</span></div>
+            </div>
+            <div class="apu-arrow"></div>
+            <div class="apu-node">
+              <div class="apu-name">Air consumers</div>
+              <div class="apu-sub">doors · brakes · suspension levelling</div>
+            </div>
+            <div class="apu-arrow"></div>
+            <div class="apu-node apu-twin">
+              <div class="apu-name">TwinAPU</div>
+              <div class="apu-sub">twin current <b id="apu-pred">—</b> A · health <b id="apu-health">—</b></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend-note">The readings above are the dataset's own channels, mapped to the machine they
+          come from: <b>TP2</b> compressor discharge, <b>TP3</b> pneumatic-panel pressure, <b>DV_pressure</b>
+          dryer purge, <b>Reservoirs</b> tank pressure, <b>Oil_temperature</b> compressor oil,
+          <b>Motor_current</b> one phase of the drive motor. Valve and tower states come from the digital
+          channels (COMP, DV_electric, TOWERS). The twin reads only the subset it was trained on.</div>
+      </div>
+
+      <div class="grid-cost">
+        <div class="card form-card">
+          <div class="card-head"><h3>Replay controls</h3><span class="hint" id="rp-available">—</span></div>
+          <div class="form">
+            <label class="rp-wide">Range from <span>date · time</span><input type="datetime-local" id="rp-start" /></label>
+            <label class="rp-wide">Range to <span>date · time</span><input type="datetime-local" id="rp-end" /></label>
+            <label>Rate <span><b id="rp-rate-label">10</b> windows / s</span>
+              <input type="range" id="rp-rate" min="1" max="120" step="1" value="10" /></label>
+          </div>
+          <div class="seg rp-presets" id="rp-presets">
+            <button data-days="1">24 h</button>
+            <button data-days="7" class="on">7 d</button>
+            <button data-days="30">30 d</button>
+            <button data-days="0">whole record</button>
+          </div>
+          <div class="rp-buttons">
+            <button class="primary" id="rp-play">Play</button>
+            <button class="btn" id="rp-reset">Back to start</button>
+          </div>
+          <div class="rp-progress"><i id="rp-progress"></i></div>
+          <div class="sim-note">Each point is one logged 5-minute window, played in order at the rate you set.
+            The twin's prediction for that window is already in the record, so the comparison is against what
+            the machine actually drew — nothing is recomputed during playback.</div>
+        </div>
+
+        <div class="cost-results">
+          <div class="card">
+            <div class="card-head"><h3>At the replay cursor</h3><span class="hint" id="rp-clock">—</span></div>
+            <div class="mini-grid" id="rp-kpis"></div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-head"><h3>Live · twin against measured current</h3>
+              <span class="hint" id="rp-span">—</span></div>
+            <div class="chart-wrap h240" style="height:240px"><canvas id="chart-replay"></canvas></div>
+            <div class="legend-note">Solid is what the sensors logged, dashed is the twin. Error over the replayed
+              points: <b id="rp-err">—</b> A (<b id="rp-err-pct">—</b> %).</div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-head"><h3>Live · receiver pressure and oil temperature</h3>
+              <span class="hint">bar(g) / °C</span></div>
+            <div class="chart-wrap h180"><canvas id="chart-replay-2"></canvas></div>
           </div>
         </div>
       </div>

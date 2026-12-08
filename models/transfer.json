@@ -29,7 +29,8 @@
       "transfer_finetune_running": 0.1965,
       "scratch_r2": 0.8667,
       "transfer_linear_r2": 0.3627,
-      "transfer_finetune_r2": 0.8683
+      "transfer_finetune_r2": 0.8683,
+      "train_windows_both_arms": 144
     },
     {
       "days": 1,
@@ -42,7 +43,8 @@
       "transfer_finetune_running": 0.1725,
       "scratch_r2": 0.9031,
       "transfer_linear_r2": 0.369,
-      "transfer_finetune_r2": 0.8855
+      "transfer_finetune_r2": 0.8855,
+      "train_windows_both_arms": 288
     },
     {
       "days": 2,
@@ -55,7 +57,8 @@
       "transfer_finetune_running": 0.156,
       "scratch_r2": 0.9193,
       "transfer_linear_r2": 0.3694,
-      "transfer_finetune_r2": 0.9182
+      "transfer_finetune_r2": 0.9182,
+      "train_windows_both_arms": 576
     },
     {
       "days": 3,
@@ -68,7 +71,8 @@
       "transfer_finetune_running": 0.1365,
       "scratch_r2": 0.9263,
       "transfer_linear_r2": 0.3695,
-      "transfer_finetune_r2": 0.9228
+      "transfer_finetune_r2": 0.9228,
+      "train_windows_both_arms": 864
     },
     {
       "days": 7,
@@ -81,7 +85,8 @@
       "transfer_finetune_running": 0.134,
       "scratch_r2": 0.929,
       "transfer_linear_r2": 0.3695,
-      "transfer_finetune_r2": 0.9277
+      "transfer_finetune_r2": 0.9277,
+      "train_windows_both_arms": 2016
     },
     {
       "days": 14,
@@ -94,7 +99,8 @@
       "transfer_finetune_running": 0.115,
       "scratch_r2": 0.9403,
       "transfer_linear_r2": 0.369,
-      "transfer_finetune_r2": 0.9401
+      "transfer_finetune_r2": 0.9401,
+      "train_windows_both_arms": 4032
     }
   ],
   "source": {
@@ -113,5 +119,15 @@
       "cycles_per_hour"
     ]
   },
-  "target_gain": 0.8373
+  "target_gain": 0.8373,
+  "protocol": {
+    "fit_rows": "both fitted arms see the same k-day window, and only that window",
+    "scratch": "gradient boosting on the k-day target windows alone",
+    "fine_tune": "residual layer on the transferred twin, same k-day target windows",
+    "sample": "k days drawn uniformly across the non-holdout days, seed 7",
+    "holdout": "every third calendar day; excluded from both arms",
+    "holdout_days_shared": 0,
+    "scored_on": "identical holdout windows for every variant",
+    "sample_seed": 7
+  }
 }
