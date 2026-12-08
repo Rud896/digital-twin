@@ -214,15 +214,19 @@ Nothing is recomputed during playback: the twin prediction is stored alongside e
 window by `backend/train.py`, so the replay compares the model against what the machine
 actually drew at that moment.
 
-Above the controls sits a schematic of the **air production unit that produced the data**
-(Metro do Porto APU): intake filter, the oil-lubricated compressor on its three-phase motor
-with the COMP intake and DV outlet valves, the cyclonic separator with the H1 purge, the
-twin-tower desiccant dryer (TOWERS), the pneumatic panel with its pressure switch and
-flowmeter, and the train reservoirs feeding the doors, brakes and suspension control. The
-values on it are the dataset's own channels — TP2, TP3, DV_pressure, Reservoirs,
-Oil_temperature, Motor_current — so the picture and the numbers describe the same machine.
-The compressor box changes state (loaded / unloaded / stopped) and the reservoir fills, both
-following the replay cursor.
+Above the controls sits a process drawing of the **air production unit that produced the
+data** (Metro do Porto APU), in the usual textbook notation: the intake filter and its drain,
+a bow-tie intake valve with its solenoid, the single-stage reciprocating compressor drawn as a
+cylinder with piston, rod and crank on a 400 V three-phase motor, the cyclonic oil separator
+with the H1 discharge valve, the twin desiccant towers with their changeover and purge
+valves, a coalescing filter, the pneumatic panel with pressure gauge and flowmeter, the
+reservoir on its saddles, and the train air consumers. The parts are joined by the pipework
+in the order the air actually travels, with flow arrows, instead of standing as separate
+boxes. The instrument tags sit on the points they measure — TP2 on the discharge, DV at the
+dryer outlet, TP3 in the panel, oil temperature on the crankcase, motor current at the drive,
+reservoir pressure in the tank — so the picture and the numbers describe the same machine.
+The compressor's state pill changes (loaded / unloaded / stopped), its piston moves while it
+runs, and the reservoir fills, all following the replay cursor.
 
 ## API
 

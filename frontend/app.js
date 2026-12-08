@@ -711,8 +711,10 @@ const rpTickLabel = (s) => {
 function rpSchematic(p) {
   const loaded = p.load > 0.5;
   const off = p.current !== null && p.current !== undefined && p.current < 0.5;
-  const comp = $("#apu-comp");
-  comp.className = "apu-node apu-comp " + (loaded ? "loaded" : off ? "off" : "idle");
+  const root = $("#apu");
+  root.classList.toggle("loaded", loaded);
+  root.classList.toggle("idle", !loaded && !off);
+  root.classList.toggle("off", off);
   $("#apu-state").textContent = loaded ? "loaded" : off ? "stopped" : "unloaded";
   $("#apu-tp2").textContent = num(p.discharge, 2);
   $("#apu-tp3").textContent = num(p.tp3, 2);
@@ -722,11 +724,14 @@ function rpSchematic(p) {
   $("#apu-recv").textContent = num(p.receiver, 2);
   $("#apu-pred").textContent = num(p.current_pred, 2);
   $("#apu-health").textContent = num(p.health, 0);
-  $("#apu-level").style.height = `${Math.max(2, Math.min(100, ((p.receiver || 0) / 12) * 100))}%`;
+  const level = $("#apu-level");
+  const h = Math.max(3, Math.min(46, ((p.receiver || 0) / 12) * 46));
+  level.setAttribute("y", String(246 - h));
+  level.setAttribute("height", String(h));
   const leak = $("#apu-leak");
   leak.textContent = p.leak === null || p.leak === undefined
     ? "leak —" : `leak ${num(p.leak, 3)} bar/min`;
-  leak.className = "apu-leak" + (p.leak > 0.02 ? " hot" : "");
+  leak.classList.toggle("hot", p.leak > 0.02);
 }
 
 function rpReadouts(p) {

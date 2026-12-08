@@ -254,37 +254,44 @@ small{font-size:11.5px;color:var(--muted);font-weight:500}
 .footer{display:flex;justify-content:space-between;gap:20px;margin-top:24px;padding-top:14px;
   border-top:1px solid var(--line);font-size:10.5px;color:var(--muted)}
 
-/* replay: the air production unit schematic and its controls */
-.apu{display:flex;flex-direction:column;gap:7px;padding:12px;background:var(--surface-2);
-  border:1px solid var(--line);border-radius:5px}
-.apu-row{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}
-.apu-node{flex:1 1 150px;min-width:150px;background:var(--surface);border:1px solid var(--line-strong);
-  border-radius:4px;padding:9px 10px}
-.apu-name{display:flex;justify-content:space-between;align-items:center;gap:6px;
-  font-size:12px;font-weight:600}
-.apu-sub{font-size:10.5px;color:var(--muted);line-height:1.45;margin-top:2px}
-.apu-vals{display:flex;flex-wrap:wrap;gap:3px 10px;margin-top:6px;font-size:10.5px;color:var(--muted)}
-.apu-vals b{color:var(--ink);font-weight:600}
-.apu-arrow{align-self:center;flex:0 0 16px;height:1px;background:var(--line-strong);position:relative}
-.apu-arrow::after{content:"";position:absolute;right:-1px;top:-3px;border:3.5px solid transparent;
-  border-left-color:var(--line-strong)}
-.apu-comp{transition:border-color .25s,box-shadow .25s,opacity .25s}
-.apu-comp.loaded{border-color:var(--ok);box-shadow:inset 0 0 0 1px rgba(47,115,85,.22)}
-.apu-comp.idle{border-color:var(--warn)}
-.apu-comp.off{opacity:.6}
-.apu-state{font-size:9px;letter-spacing:.07em;text-transform:uppercase;font-weight:600;
-  color:var(--muted);background:var(--surface-2);border:1px solid var(--line);
-  border-radius:3px;padding:1px 5px;white-space:nowrap}
-.apu-comp.loaded .apu-state{color:var(--ok);background:var(--ok-soft);border-color:#cfe0d6}
-.apu-comp.idle .apu-state{color:var(--warn);background:var(--warn-soft);border-color:#e8d8b6}
-.apu-down{font-size:10px;color:var(--dim);text-align:center;letter-spacing:.04em}
-.apu-tank-body{position:relative;height:32px;margin-top:7px;background:var(--surface-2);
-  border:1px solid var(--line-strong);border-radius:3px;overflow:hidden}
-.apu-tank-body i{position:absolute;left:0;bottom:0;width:100%;height:0;background:var(--accent-soft);
-  border-top:1px solid var(--accent);transition:height .35s ease}
-.apu-leak{color:var(--muted)}
-.apu-leak.hot{color:var(--bad);font-weight:600}
-.apu-twin{border-style:dashed}
+/* replay: the air production unit as a connected process schematic */
+.sch-scroll{overflow-x:auto;background:var(--surface-2);border:1px solid var(--line);
+  border-radius:5px;padding:6px 4px}
+.apu{display:block;width:100%;height:auto}
+.apu text{font-family:inherit}
+.sch-pipe{fill:none;stroke:#8b98a2;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.sch-part{fill:var(--surface);stroke:#6d7b85;stroke-width:1.5;stroke-linejoin:round}
+.sch-hatch{fill:url(#schHatch)}
+.sch-bed{fill:url(#schBed);stroke:#9aa8b1;stroke-width:.8}
+.sch-line{fill:none;stroke:#6d7b85;stroke-width:1;stroke-linecap:round}
+.sch-outline{fill:none;stroke:#6d7b85;stroke-width:1.5}
+.sch-lbl{font-size:11.5px;font-weight:600;fill:var(--ink)}
+.sch-sub{font-size:9.5px;fill:var(--muted)}
+.sch-v{font-size:12px;font-weight:700;fill:var(--ink)}
+.sch-tag rect{fill:var(--surface);stroke:#6d7b85;stroke-width:1.2}
+.sch-tag .k{font-size:8px;letter-spacing:.07em;text-transform:uppercase;fill:var(--muted)}
+.sch-tag .v{font-size:12px;font-weight:700;fill:var(--ink)}
+.sch-lead{fill:none;stroke:#6d7b85;stroke-width:1;stroke-dasharray:3 2.5}
+.sch-tank-fill{fill:#bcd3e0;opacity:.85;transition:y .12s linear,height .12s linear}
+.sch-twin{fill:none;stroke:var(--accent);stroke-width:1.4;stroke-dasharray:6 4}
+.sch-state{fill:var(--surface-2);stroke:#8b98a2;stroke-width:1}
+#apu-state{font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;
+  fill:var(--muted)}
+.apu.loaded .sch-state{stroke:var(--ok);fill:var(--ok-soft)}
+.apu.loaded #apu-state{fill:var(--ok)}
+.apu.idle .sch-state{stroke:var(--warn);fill:var(--warn-soft)}
+.apu.idle #apu-state{fill:var(--warn)}
+.apu.off .sch-state{opacity:.55}
+.apu.off #apu-piston{opacity:.6}
+.apu.loaded #apu-piston{animation:schPiston 1.6s ease-in-out infinite}
+.apu.idle #apu-piston{animation:schPiston 4s ease-in-out infinite}
+.sch-leak{font-size:10px;fill:var(--muted)}
+.sch-leak.hot{fill:var(--bad);font-weight:700}
+@keyframes schPiston{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@media(prefers-reduced-motion:reduce){
+  .apu.loaded #apu-piston,.apu.idle #apu-piston{animation:none}
+}
+@media(max-width:860px){.apu{min-width:640px}}
 .rp-presets{margin-top:12px;width:100%}
 .rp-presets button{flex:1}
 .rp-buttons{display:flex;gap:8px;margin-top:12px}
@@ -302,8 +309,6 @@ small{font-size:11.5px;color:var(--muted);font-weight:500}
   .next-maint{grid-column:span 2}
   .grid-cost{grid-template-columns:1fr}
   .method{grid-template-columns:1fr 1fr}
-  .apu-node{flex:1 1 45%}
-  .apu-arrow{display:none}
 }
 @media(max-width:860px){
   .app{grid-template-columns:1fr}
@@ -611,65 +616,177 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
         <div class="card-head"><h3 id="apu-title">Air production unit — the machine in the dataset</h3>
           <span class="hint" id="apu-head">MetroPT-3 · Porto metro train APU-01</span></div>
 
-        <div class="apu" id="apu">
-          <div class="apu-row">
-            <div class="apu-node">
-              <div class="apu-name">Intake filter</div>
-              <div class="apu-sub">duct on the roof, solid particles</div>
-            </div>
-            <div class="apu-arrow"></div>
+        <div class="sch-scroll">
+          <svg class="apu" id="apu" viewBox="0 0 1120 430" role="img" aria-labelledby="apu-svg-title">
+            <title id="apu-svg-title">Process schematic of the MetroPT-3 air production unit: intake
+              filter, intake valve, single-stage reciprocating compressor on its three-phase motor,
+              cyclonic oil separator with the H1 purge, twin-tower desiccant dryer, coalescing filter,
+              pneumatic panel, reservoir and the train air consumers, with the dataset's instrument
+              tags on the points they measure.</title>
+            <defs>
+              <pattern id="schHatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#9aa8b1" stroke-width="1" />
+              </pattern>
+              <pattern id="schBed" width="7" height="7" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1.15" fill="#9aa8b1" />
+                <circle cx="5.5" cy="5.5" r="1.15" fill="#9aa8b1" />
+              </pattern>
+              <marker id="schArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7"
+                      orient="auto-start-reverse">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#66757f" />
+              </marker>
+              <clipPath id="schTankClip">
+                <rect x="730" y="196" width="140" height="52" rx="26" />
+              </clipPath>
+            </defs>
 
-            <div class="apu-node apu-comp" id="apu-comp">
-              <div class="apu-name">Compressor <span class="apu-state" id="apu-state">—</span></div>
-              <div class="apu-sub">three-phase motor · oil-lubricated · COMP intake, DV outlet</div>
-              <div class="apu-vals">
-                <span>TP2 <b id="apu-tp2">—</b> bar</span>
-                <span>oil <b id="apu-oil">—</b> °C</span>
-                <span>motor <b id="apu-current">—</b> A</span>
-              </div>
-            </div>
-            <div class="apu-arrow"></div>
+            <!-- ===================== air intake ===================== -->
+            <text class="sch-sub" x="16" y="106">ambient air</text>
+            <path class="sch-pipe" d="M16,120 H42" marker-end="url(#schArrow)" />
+            <rect class="sch-part sch-hatch" x="44" y="92" width="60" height="56" rx="2" />
+            <text class="sch-lbl" x="44" y="82">Intake filter</text>
+            <text class="sch-sub" x="108" y="82" text-anchor="end">F-1</text>
+            <path class="sch-pipe" d="M74,148 V160" />
+            <path class="sch-line" d="M67,160 H81" />
+            <path class="sch-pipe" d="M74,166 V176" marker-end="url(#schArrow)" />
+            <text class="sch-sub" x="80" y="184">drain</text>
+            <path class="sch-pipe" d="M104,120 H130" />
 
-            <div class="apu-node">
-              <div class="apu-name">Cyclone + H1</div>
-              <div class="apu-sub">oil/water separator, H1 purge at 10.2 bar</div>
-            </div>
-            <div class="apu-arrow"></div>
+            <!-- ===================== intake valve ===================== -->
+            <path class="sch-part" d="M132,111 L148,120 L132,129 Z" />
+            <path class="sch-part" d="M164,111 L148,120 L164,129 Z" />
+            <path class="sch-line" d="M148,111 V96" />
+            <circle class="sch-part" cx="148" cy="90" r="6" />
+            <text class="sch-lbl" x="148" y="150" text-anchor="middle">Intake valve</text>
+            <text class="sch-sub" x="148" y="163" text-anchor="middle">MPG · loads at 8.2 bar(g)</text>
 
-            <div class="apu-node">
-              <div class="apu-name">Dryer · twin towers</div>
-              <div class="apu-sub">desiccant towers alternate · TOWERS</div>
-              <div class="apu-vals"><span>DV <b id="apu-dv">—</b> bar</span></div>
-            </div>
-            <div class="apu-arrow"></div>
+            <!-- ===================== compressor ===================== -->
+            <path class="sch-pipe" d="M164,120 H232 V148" marker-end="url(#schArrow)" />
+            <rect class="sch-part" x="204" y="150" width="96" height="9" rx="2" />
+            <rect class="sch-part" x="212" y="159" width="80" height="92" rx="3" />
+            <path class="sch-line" d="M202,172 H212 M202,184 H212 M202,196 H212 M202,208 H212 M202,220 H212 M202,232 H212" />
+            <path class="sch-line" d="M292,172 H302 M292,184 H302 M292,196 H302 M292,208 H302 M292,220 H302 M292,232 H302" />
+            <rect class="sch-state" x="214" y="163" width="76" height="15" rx="3" />
+            <text id="apu-state" x="252" y="174" text-anchor="middle">—</text>
+            <g id="apu-piston" class="sch-piston">
+              <rect class="sch-part" x="220" y="184" width="64" height="20" rx="2" />
+              <path class="sch-line" d="M220,189 H284 M220,194 H284" />
+              <path class="sch-line" d="M252,204 V246" />
+              <rect class="sch-part" x="244" y="246" width="16" height="10" rx="1" />
+            </g>
+            <path class="sch-line" d="M252,256 L265,300" />
+            <g id="apu-comp">
+              <rect class="sch-part" x="204" y="252" width="96" height="56" rx="4" />
+              <circle class="sch-part" cx="252" cy="288" r="18" />
+              <circle class="sch-line" cx="252" cy="288" r="4" />
+              <circle cx="265" cy="300" r="3.4" fill="#66757f" />
+            </g>
+            <path class="sch-line" d="M300,288 H316" />
+            <circle class="sch-part" cx="340" cy="288" r="24" />
+            <text class="sch-lbl" x="340" y="293" text-anchor="middle" style="font-size:14px">M</text>
+            <text class="sch-sub" x="340" y="305" text-anchor="middle">3~</text>
+            <text class="sch-sub" x="340" y="342" text-anchor="middle">M-1 · 400 V, 3-phase</text>
+            <text class="sch-lbl" x="252" y="372" text-anchor="middle">C-1 · single-stage, oil-lubricated</text>
 
-            <div class="apu-node">
-              <div class="apu-name">Pneumatic panel</div>
-              <div class="apu-sub">pressure switch · flowmeter</div>
-              <div class="apu-vals"><span>TP3 <b id="apu-tp3">—</b> bar</span></div>
-            </div>
-          </div>
+            <!-- instrument tags on the compressor -->
+            <path class="sch-pipe" d="M272,148 V120 H330" marker-end="url(#schArrow)" />
+            <g class="sch-tag">
+              <rect x="186" y="22" width="112" height="32" rx="3" />
+              <text class="k" x="192" y="34">TP2 · discharge</text>
+              <text class="v" x="192" y="49"><tspan id="apu-tp2">—</tspan> bar</text>
+            </g>
+            <path class="sch-lead" d="M296,54 V116" />
+            <g class="sch-tag">
+              <rect x="84" y="298" width="112" height="32" rx="3" />
+              <text class="k" x="90" y="310">oil temperature</text>
+              <text class="v" x="90" y="325"><tspan id="apu-oil">—</tspan> °C</text>
+            </g>
+            <path class="sch-lead" d="M196,300 H204" />
+            <g class="sch-tag">
+              <rect x="372" y="294" width="120" height="32" rx="3" />
+              <text class="k" x="378" y="306">motor current</text>
+              <text class="v" x="378" y="321"><tspan id="apu-current">—</tspan> A</text>
+            </g>
+            <path class="sch-lead" d="M372,310 H364" />
 
-          <div class="apu-down">↓ air to the train</div>
+            <!-- ===================== oil separator ===================== -->
+            <path class="sch-part" d="M334,140 V72 C334,52 354,52 364,52 C374,52 394,52 394,72 V140 Z" />
+            <path class="sch-part" d="M334,140 H394 L364,176 Z" />
+            <path class="sch-pipe" d="M364,52 V34 H422 V88" marker-end="url(#schArrow)" />
+            <path class="sch-pipe" d="M364,176 V190" />
+            <path class="sch-part" d="M356,191 L364,196 L356,201 Z" />
+            <path class="sch-part" d="M372,191 L364,196 L372,201 Z" />
+            <path class="sch-pipe" d="M364,201 V212" marker-end="url(#schArrow)" />
+            <text class="sch-sub" x="364" y="228" text-anchor="middle">H1 · to atmosphere</text>
+            <text class="sch-lbl" x="364" y="246" text-anchor="middle">Cyclonic oil separator</text>
 
-          <div class="apu-row">
-            <div class="apu-node apu-tank">
-              <div class="apu-name">Reservoirs</div>
-              <div class="apu-tank-body"><i id="apu-level"></i></div>
-              <div class="apu-vals"><span><b id="apu-recv">—</b> bar</span>
-                <span class="apu-leak" id="apu-leak">leak — bar/min</span></div>
-            </div>
-            <div class="apu-arrow"></div>
-            <div class="apu-node">
-              <div class="apu-name">Air consumers</div>
-              <div class="apu-sub">doors · brakes · suspension levelling</div>
-            </div>
-            <div class="apu-arrow"></div>
-            <div class="apu-node apu-twin">
-              <div class="apu-name">TwinAPU</div>
-              <div class="apu-sub">twin current <b id="apu-pred">—</b> A · health <b id="apu-health">—</b></div>
-            </div>
-          </div>
+            <!-- ===================== desiccant dryer ===================== -->
+            <rect class="sch-part" x="432" y="80" width="96" height="20" rx="2" />
+            <path class="sch-part" d="M446,84 L456,90 L446,96 Z" />
+            <path class="sch-part" d="M466,84 L456,90 L466,96 Z" />
+            <path class="sch-part" d="M498,84 L508,90 L498,96 Z" />
+            <path class="sch-part" d="M518,84 L508,90 L518,96 Z" />
+            <path class="sch-pipe" d="M456,100 V112" />
+            <path class="sch-pipe" d="M504,100 V112" />
+            <rect class="sch-part" x="438" y="112" width="36" height="104" rx="5" />
+            <rect class="sch-bed" x="442" y="140" width="28" height="72" rx="2" />
+            <path class="sch-line" d="M442,140 H470" />
+            <rect class="sch-part" x="486" y="112" width="36" height="104" rx="5" />
+            <rect class="sch-bed" x="490" y="140" width="28" height="72" rx="2" />
+            <path class="sch-line" d="M490,140 H518" />
+            <rect class="sch-part" x="432" y="216" width="96" height="14" rx="2" />
+            <path class="sch-pipe" d="M528,223 H554" marker-end="url(#schArrow)" />
+            <path class="sch-pipe" d="M450,230 V242" />
+            <path class="sch-line" d="M445,246 H455 M445,250 H455" />
+            <path class="sch-pipe" d="M450,250 V258" marker-end="url(#schArrow)" />
+            <text class="sch-sub" x="442" y="270" text-anchor="end">purge</text>
+            <text class="sch-lbl" x="536" y="148">Desiccant dryer</text>
+            <text class="sch-sub" x="536" y="161">D-1 · twin towers, alternate</text>
+            <g class="sch-tag">
+              <rect x="556" y="282" width="108" height="32" rx="3" />
+              <text class="k" x="562" y="294">dryer DV pressure</text>
+              <text class="v" x="562" y="309"><tspan id="apu-dv">—</tspan> bar</text>
+            </g>
+            <path class="sch-lead" d="M602,282 V226" />
+
+            <!-- ===================== filter + pneumatic panel ===================== -->
+            <rect class="sch-part sch-hatch" x="556" y="198" width="40" height="48" rx="3" />
+            <text class="sch-sub" x="558" y="190">F-2 filter</text>
+            <rect class="sch-part" x="616" y="186" width="90" height="72" rx="3" />
+            <text class="sch-sub" x="661" y="200" text-anchor="middle">pneumatic panel</text>
+            <circle class="sch-part" cx="640" cy="222" r="12" />
+            <path class="sch-line" d="M640,222 L648,214" />
+            <circle class="sch-part" cx="684" cy="222" r="12" />
+            <text class="sch-sub" x="684" y="225" text-anchor="middle">FT</text>
+            <text class="sch-sub" x="640" y="244" text-anchor="middle">TP3</text>
+            <text class="sch-v" x="640" y="255" text-anchor="middle"><tspan id="apu-tp3">—</tspan> bar</text>
+
+            <!-- ===================== reservoir + consumers ===================== -->
+            <path class="sch-pipe" d="M706,222 H728" marker-end="url(#schArrow)" />
+            <rect class="sch-part" x="730" y="196" width="140" height="52" rx="26" />
+            <rect class="sch-tank-fill" id="apu-level" x="730" y="200" width="140" height="46"
+                  clip-path="url(#schTankClip)" />
+            <rect class="sch-outline" x="730" y="196" width="140" height="52" rx="26" />
+            <path class="sch-line" d="M760,248 L754,262 M840,248 L846,262" />
+            <path class="sch-pipe" d="M800,248 V262" />
+            <path class="sch-line" d="M793,262 H807" />
+            <text class="sch-lbl" x="800" y="188" text-anchor="middle">Reservoir R-1</text>
+            <text class="sch-v" x="800" y="230" text-anchor="middle"><tspan id="apu-recv">—</tspan> bar</text>
+            <text class="sch-leak" id="apu-leak" x="800" y="280" text-anchor="middle">leak —</text>
+            <path class="sch-pipe" d="M872,222 H898" marker-end="url(#schArrow)" />
+            <rect class="sch-part" x="900" y="196" width="136" height="52" rx="4" />
+            <text class="sch-lbl" x="968" y="218" text-anchor="middle">Train air consumers</text>
+            <text class="sch-sub" x="968" y="232" text-anchor="middle">brake · doors · suspension</text>
+
+            <!-- ===================== twin ===================== -->
+            <rect class="sch-twin" x="470" y="336" width="300" height="72" rx="4" />
+            <text class="sch-lbl" x="482" y="353">TwinAPU</text>
+            <text class="sch-sub" x="482" y="368">twin current</text>
+            <text class="sch-v" x="482" y="384"><tspan id="apu-pred">—</tspan> A</text>
+            <text class="sch-sub" x="610" y="368">health index</text>
+            <text class="sch-v" x="610" y="384"><tspan id="apu-health">—</tspan></text>
+            <text class="sch-sub" x="482" y="400">model estimate · dashed outline</text>
+          </svg>
         </div>
 
         <div class="legend-note">The readings above are the dataset's own channels, mapped to the machine they
@@ -2064,8 +2181,10 @@ const rpTickLabel = (s) => {
 function rpSchematic(p) {
   const loaded = p.load > 0.5;
   const off = p.current !== null && p.current !== undefined && p.current < 0.5;
-  const comp = $("#apu-comp");
-  comp.className = "apu-node apu-comp " + (loaded ? "loaded" : off ? "off" : "idle");
+  const root = $("#apu");
+  root.classList.toggle("loaded", loaded);
+  root.classList.toggle("idle", !loaded && !off);
+  root.classList.toggle("off", off);
   $("#apu-state").textContent = loaded ? "loaded" : off ? "stopped" : "unloaded";
   $("#apu-tp2").textContent = num(p.discharge, 2);
   $("#apu-tp3").textContent = num(p.tp3, 2);
@@ -2075,11 +2194,14 @@ function rpSchematic(p) {
   $("#apu-recv").textContent = num(p.receiver, 2);
   $("#apu-pred").textContent = num(p.current_pred, 2);
   $("#apu-health").textContent = num(p.health, 0);
-  $("#apu-level").style.height = `${Math.max(2, Math.min(100, ((p.receiver || 0) / 12) * 100))}%`;
+  const level = $("#apu-level");
+  const h = Math.max(3, Math.min(46, ((p.receiver || 0) / 12) * 46));
+  level.setAttribute("y", String(246 - h));
+  level.setAttribute("height", String(h));
   const leak = $("#apu-leak");
   leak.textContent = p.leak === null || p.leak === undefined
     ? "leak —" : `leak ${num(p.leak, 3)} bar/min`;
-  leak.className = "apu-leak" + (p.leak > 0.02 ? " hot" : "");
+  leak.classList.toggle("hot", p.leak > 0.02);
 }
 
 function rpReadouts(p) {
