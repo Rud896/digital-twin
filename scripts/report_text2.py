@@ -258,29 +258,43 @@ CHAPTER4 = [
           "zero-shot coefficient of determination is 0.045, which is low in absolute terms and "
           "expected: the second machine has a different gain, a different duty pattern and a "
           "different instrumentation set, and none of that can be inferred without data."),
-    ("p", "With a small amount of target data the picture changes quickly. Table 4.8 gives the error "
-          "as a function of the commissioning data used. At half a day the fine-tuned twin reaches "
-          "0.304 A overall and 0.197 A on running windows, against 0.284 A and 0.238 A for a model "
-          "trained from scratch on the same data: on the running windows, which are the ones that "
-          "matter, transfer is 17 % better at equal data. At one day the two are level on the "
-          "running windows (0.172 against 0.177 A) and from three days onward they are "
-          "indistinguishable (0.137 against 0.136 A, then 0.115 against 0.111 A at two weeks)."),
+    ("p", "With a small amount of target data the picture is different from the one a first "
+          "release of this study reported. Table 4.8 gives the error as a function of the "
+          "commissioning data used, with both fitted arms given the same model capacity. At half "
+          "a day the fine-tuned twin reaches 0.311 A overall and 0.242 A on running windows, "
+          "against 0.284 A and 0.238 A for a model trained from scratch on the same windows: there "
+          "is no transfer gain yet. The two remain level on running windows through two days "
+          "(0.175 against 0.177 A, then 0.160 against 0.162 A), and the from-scratch model is "
+          "slightly ahead at three days (0.136 against 0.140 A). The transferred twin begins to pay "
+          "at about a week — 0.123 against 0.136 A on the running windows, 10 % lower — and keeps "
+          "a small edge at two weeks (0.107 against 0.111 A)."),
     ("tab", "Transfer results on MetroPT-2 as a function of the commissioning data used. The "
             "running-window columns are the ones that matter for a working machine.",
      ["Data", "Scratch MAE (A)", "Transfer MAE (A)", "Scratch, running (A)", "Transfer, running (A)"],
-     [["0.5 day", "0.284", "0.304", "0.238", "0.197"],
-      ["1 day", "0.246", "0.279", "0.177", "0.172"],
-      ["2 days", "0.229", "0.224", "0.162", "0.156"],
-      ["3 days", "0.209", "0.218", "0.136", "0.137"],
-      ["7 days", "0.204", "0.203", "0.136", "0.134"],
-      ["14 days", "0.178", "0.181", "0.111", "0.115"]],
+     [["0.5 day", "0.284", "0.311", "0.238", "0.242"],
+      ["1 day", "0.246", "0.295", "0.177", "0.175"],
+      ["2 days", "0.229", "0.238", "0.162", "0.160"],
+      ["3 days", "0.209", "0.219", "0.136", "0.140"],
+      ["7 days", "0.204", "0.201", "0.136", "0.123"],
+      ["14 days", "0.178", "0.174", "0.111", "0.107"]],
      [0.90, 1.20, 1.20, 1.35, 1.35]),
     ("fig", "transfer_curve.png", "Error on the running windows of the second machine against the "
             "amount of commissioning data, for training from scratch and for the transferred twin.",
             5.9),
-    ("p", "Figure 4.8 plots the same result as a curve: the transferred twin is better while the "
-          "target record is short, the two lines cross near three days, and beyond that the "
-          "advantage disappears."),
+    ("p", "Figure 4.8 plots the running-window error as a curve: the two approaches are level for "
+          "the first days, the transferred twin falls below the from-scratch model after about a "
+          "week, and the remaining gap is small."),
+    ("p", "Two properties of the target record decide how these numbers should be read. First, "
+          "the holdout is mostly idle: only 18.2 % of its windows are running, 56.1 % are stopped "
+          "and 25.7 % are idle-but-powered, with a mean current of 1.45 A (3.44 A running, 0.11 A "
+          "stopped). An overall MAE is therefore dominated by flat near-zero windows, and the "
+          "running column is the one that describes the working machine. Second, the source twin "
+          "arrives biased: with no target data it averages −0.95 A overall and −1.22 A on running "
+          "windows, predicting 2.22 A where the machine draws 3.44 A. The bias is not a scale "
+          "error — an affine remap fitted on the holdout itself still only reaches 1.11 A — so the "
+          "fine-tune layer spends part of its capacity undoing a source-machine bias, and with a "
+          "target sample of hours, most of it idle, it cannot estimate that correction reliably. "
+          "That is the mechanism behind the first-days result."),
     ("p", "The two adaptation layers that were rejected are as informative as the one that was "
           "kept. A two-coefficient affine correction and a single additive offset both performed "
           "worse than no adaptation at all (1.19 A and 1.13 A respectively, against 0.958 A for the "
@@ -301,9 +315,9 @@ CHAPTER4 = [
           "second is that the accuracy of the twin is limited by the data budget, not by the model "
           "class: the oil model improves with fewer boosting iterations, the current model saturates "
           "at 40 % of one month, and the calibration month determines how well the summer is "
-          "predicted. The third is that transfer is a commissioning tool rather than a permanent "
-          "advantage: it helps when the target machine has hours of data and stops mattering after "
-          "about three days."),
+          "predicted. The third is that transfer is not a shortcut for commissioning: with equal "
+          "capacity it gives no advantage in the first days, it only begins to pay after about a "
+          "week of target data, and even then the gain is modest."),
     ("p", "The work also has clear limits, and they should be read together with the numbers. Only "
           "one failure type is labelled, so the health index is calibrated for leakage and its "
           "behaviour on a valve or bearing failure is untested. The electrical side is a single "
@@ -348,12 +362,15 @@ CHAPTER5 = [
           "the same machine at USD 4,793 per year in the industrial scenario used, of which USD 308 "
           "is leakage and USD 429 is unload loss, and it gives the sensitivity of that cost to "
           "discharge pressure, intake temperature and leak repair."),
-    ("p", "The transfer study answers the question that motivated the work. A twin built on one "
-          "compressor can be moved to a second, unrelated machine, and the move is worth making "
-          "when the target has hours rather than weeks of data: at half a day the transferred model "
-          "is 17 % better than one trained from scratch on the running windows, at three days the "
-          "two are level, and beyond that transfer adds nothing. This is a narrower claim than "
-          "'transfer learning works', and it is the claim the data support."),
+    ("p", "The transfer study answers the question that motivated the work, with a result that "
+          "contradicts the usual expectation. A twin built on one compressor can be moved to a "
+          "second, unrelated machine, but with equal model capacity it does not shorten "
+          "commissioning: during the first days the two approaches are level on the running "
+          "windows, and transfer only begins to pay after about a week (0.123 against 0.136 A at "
+          "seven days), with a small edge at two weeks (0.107 against 0.111 A). The apparent "
+          "half-day advantage of an earlier version came from giving the fine-tune layer a smaller "
+          "model, not from the transfer. This is a narrower and less convenient claim than "
+          "'transfer learning works', and it is the one the data support."),
     ("p", "Three things did not work and are reported as results. A global affine or offset "
           "adaptation between machines made the prediction worse than no adaptation, because the "
           "target machine's record is dominated by idle windows. A chronological split of the "
@@ -374,8 +391,8 @@ CHAPTER6 = [
     ("h1", "Chapter 6", "Future Scope"),
     ("p", "The natural next step is deployment on a physical compressor. The transfer study gives "
           "the procedure and the data budget: mount the logging harness, run the zero-shot twin "
-          "from the saved physical core, collect between half a day and three days of normal "
-          "operation, fine-tune the residual layer only, and validate on held-out days. The open "
+          "from the saved physical core, collect one to two weeks of normal operation, fine-tune "
+          "the residual layer only, and validate on held-out days. The open "
           "engineering question is how much of the gain survives a machine whose clearances, "
           "receiver volume and instrumentation differ from the two units used here; the answer "
           "requires hardware, not more analysis of the same records."),

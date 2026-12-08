@@ -352,29 +352,52 @@ variant is scored on the same day-interleaved holdout (every third calendar day)
 
 Both fitted arms see the **same** k-day window and nothing else: the from-scratch model is
 fitted on those windows alone, and the fine-tune layer is fitted on the same windows on top
-of the transferred twin. Training the from-scratch model on the whole record and comparing it
-with a fine-tune fitted on hours would not be a like-for-like comparison, so the study does
-not do that; `models/transfer.json → protocol` records the rule and every curve point carries
-`train_windows_both_arms`, the shared row count (`backend/transfer.py` re-checks it).
+of the transferred twin. Both also use the **same model capacity** — one set of
+HistGradientBoosting hyper-parameters (400 trees, learning rate 0.06, depth 5, 15 leaves) —
+so the comparison is about the rows and the target, not about one arm being given a smaller
+or better-regularised model. Training the from-scratch model on the whole record and
+comparing it with a fine-tune fitted on hours would not be a like-for-like comparison, so the
+study does not do that; `models/transfer.json → protocol` records both rules and every curve
+point carries `train_windows_both_arms`, the shared row count (`backend/transfer.py`
+re-checks it).
 
 | Target data | From scratch | Twin + fine-tune | Scratch MAE, running only | Transfer MAE, running only |
 |---|---|---|---|---|
 | 0 (zero-shot) | — | 0.958 A | — | 1.225 A |
-| 0.5 day | 0.284 A | 0.304 A | 0.237 A | **0.197 A** |
-| 1 day | 0.246 A | 0.279 A | 0.177 A | 0.172 A |
-| 2 days | 0.229 A | 0.224 A | 0.162 A | 0.156 A |
-| 3 days | 0.209 A | 0.218 A | 0.136 A | 0.137 A |
-| 7 days | 0.204 A | 0.203 A | 0.136 A | 0.134 A |
-| 14 days | 0.178 A | 0.181 A | 0.111 A | 0.115 A |
+| 0.5 day | 0.284 A | 0.311 A | **0.238 A** | 0.242 A |
+| 1 day | 0.246 A | 0.295 A | 0.177 A | 0.175 A |
+| 2 days | 0.229 A | 0.238 A | 0.162 A | 0.160 A |
+| 3 days | 0.209 A | 0.219 A | **0.136 A** | 0.140 A |
+| 7 days | 0.204 A | 0.201 A | 0.136 A | **0.123 A** |
+| 14 days | 0.178 A | 0.174 A | 0.111 A | **0.107 A** |
 
 Reference points: physics only scores 1.019 A overall (1.482 A on running windows), and
 zero-shot transfer improves on that by 6 % overall and 17 % on running windows.
 
-**The honest conclusion is a qualified no.** Transfer helps exactly where you would expect it
-to — half a day of data, where a from-scratch model has seen almost nothing: 17 % lower error
-on running windows. By three days the two are indistinguishable, and at two weeks the
-from-scratch model is marginally ahead. So transfer is worth it when commissioning data is
-measured in hours, and not worth the extra machinery once you have a week.
+**The honest conclusion is that transfer does not shorten commissioning.** With equal capacity
+the transferred twin is not better during the first days: at half a day it is level on running
+windows (0.242 A against 0.238 A) and worse overall (0.311 A against 0.284 A), and at three
+days it is behind (0.140 A against 0.136 A). It begins to pay once there is about a week of
+target data — 0.123 A against 0.136 A on running windows at seven days, 10 % lower — and
+keeps a small edge at two weeks (0.107 A against 0.111 A). The gain is modest and only the
+seven-day difference is comfortably outside the run-to-run scatter of the boosting model.
+
+**Why the overall error is a poor guide here, and why the source twin starts biased.** The
+MetroPT-2 holdout is mostly idle: only 18.2 % of its windows are running, 56.1 % are stopped
+and 25.7 % are idle-but-powered, with a mean current of 1.45 A (3.44 A running, 0.11 A
+stopped). An overall MAE is therefore mostly a score on flat near-zero windows, which is why
+the table reports the running-window column. The transferred twin also carries a bias from
+the source machine on this target: applied with no target data it averages −0.95 A overall and
+−1.22 A on running windows, predicting 2.22 A where the machine draws 3.44 A. That bias is
+not a scale error — an affine remap fitted on the holdout itself still only reaches 1.11 A —
+so the fine-tune layer has to spend part of its capacity undoing it, and with only hours of
+target data (most of them idle) it cannot do so reliably. This is the mechanism behind the
+first-days result above.
+
+A previous release of this study gave the fine-tune layer a smaller model (250 trees, depth 4,
+L2 0.5) and reported 0.197 A at half a day, which read as a large early transfer gain. That
+number measured the smaller adapter, not the transfer; with capacity matched it does not
+reproduce, and the curve above supersedes it.
 
 Things that did **not** work, recorded because they are the usual failure modes:
 
@@ -383,6 +406,8 @@ Things that did **not** work, recorded because they are the usual failure modes:
   scale and offset fitted on idle days cannot represent it.
 * A one-number offset layer also failed for the same reason (1.13 A): a constant cannot
   follow a bimodal machine.
+* An unequal comparison: giving the fine-tune layer a smaller model than the from-scratch arm
+  made transfer look useful at half a day. It was a capacity difference, not a transfer gain.
 * A chronological 70/30 split made the whole study look catastrophic — the early months are
   nearly all idle and the later ones are not, so it measured regime extrapolation, not data
   efficiency. Days are interleaved instead.

@@ -9,11 +9,15 @@ Ways to build the target twin, all scored on the same held-out target windows:
 
   physics only     first-principles model, gain calibrated on the target
   zero-shot        the MetroPT-3 residual model applied unchanged
-  from scratch     a residual model trained on the same k days and nothing else
-  + linear layer   zero-shot, then two coefficients fitted on k days
-  + fine-tune      zero-shot, then a small residual model fitted on k days
+  from scratch     a model trained on the same k days and nothing else
+  + linear layer   zero-shot, then one offset fitted on k days
+  + fine-tune      zero-shot, then a residual model on k days, same capacity as scratch
 
 k is swept from one day to two weeks: how much data does a new machine need?
+
+Both fitted arms use the SAME gradient-boosting hyper-parameters. Earlier runs gave
+the fine-tune layer a deliberately smaller model, which made it look better at very
+small k for a reason that had nothing to do with transfer; see the note in the result.
 
 Sensor note: on MetroPT-2, TP2 is the compressor-side pressure (near zero while
 unloaded) and TP3 is the panel/system pressure. Loading is read from TP2 > 5 bar.
@@ -27,6 +31,7 @@ import pathlib
 import sys
 import warnings
 
+import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -46,6 +51,11 @@ RAW = pathlib.Path("/tmp/metropt2.csv")      # 1.2 GB download, kept out of the 
 WINDOWS = DATA / "metropt2_windows.csv"
 MINUTES = 5
 K_DAYS = (0.08, 0.25, 0.5, 1, 2, 3, 7, 14)   # 2 h, 6 h, 12 h, then days
+
+# one configuration for both fitted arms: the comparison is about the data each arm
+# gets, not about one arm being given a smaller or better-regularised model
+HGB_PARAMS = dict(max_iter=400, learning_rate=0.06, max_depth=5,
+                  min_samples_leaf=15, random_state=17)
 
 # features that exist on both machines and mean the same thing
 TRANSFER_FEATURES = [
@@ -156,11 +166,17 @@ def evaluate(w: pd.DataFrame, src) -> dict:
     running = (hold["load_frac"] > 0.2).to_numpy()
     if running.sum() < 200:
         running = np.ones(len(hold), dtype=bool)
+    stopped = (hold["i_mean"] < 1.0).to_numpy()
+    idle_on = (~running) & (~stopped)
 
     def mae(pred, mask=None):
         if mask is None:
             return float(mean_absolute_error(hold["i_mean"], pred))
         return float(mean_absolute_error(hold["i_mean"][mask], np.asarray(pred)[mask]))
+
+    def bias(pred, mask=None):
+        e = np.asarray(pred) - hold["i_mean"].to_numpy()
+        return float(e.mean() if mask is None else e[mask].mean())
 
     def r2(pred):
         return float(r2_score(hold["i_mean"], pred))
@@ -176,7 +192,23 @@ def evaluate(w: pd.DataFrame, src) -> dict:
         "zero_shot_r2": round(r2(zero), 4),
         "physics_only_running": round(mae(phys_hold, running), 4),
         "zero_shot_running": round(mae(zero, running), 4),
+        "zero_shot_bias": round(bias(zero), 4),
+        "zero_shot_bias_running": round(bias(zero, running), 4),
         "running_share_pct": round(100.0 * float(running.mean()), 1),
+        "stopped_share_pct": round(100.0 * float(stopped.mean()), 1),
+        "idle_on_share_pct": round(100.0 * float(idle_on.mean()), 1),
+        "holdout_mean_current": round(float(hold["i_mean"].mean()), 3),
+        "holdout_mean_current_running": round(float(hold["i_mean"][running].mean()), 3),
+        "holdout_mean_current_stopped": round(float(hold["i_mean"][stopped].mean()), 3),
+        "zero_shot_mean_pred": round(float(np.mean(zero)), 3),
+        "zero_shot_mean_pred_running": round(float(np.mean(np.asarray(zero)[running])), 3),
+        "note": ("The holdout is mostly idle: only {:.0f}% of its windows are running, {:.0f}% are "
+                 "stopped and {:.0f}% idle-but-powered, so an overall MAE is mostly a score on flat "
+                 "near-zero windows. The transferred twin carries a source-machine bias on this "
+                 "target ({:+.2f} A overall, {:+.2f} A running), so the fine-tune layer spends part "
+                 "of its capacity undoing that bias instead of learning the target.").format(
+                     100.0 * float(running.mean()), 100.0 * float(stopped.mean()),
+                     100.0 * float(idle_on.mean()), bias(zero), bias(zero, running)),
         "target_windows": int(len(w)),
         "target_holdout_windows": int(len(hold)),
         "target_running_windows": int(running.sum()),
@@ -187,6 +219,9 @@ def evaluate(w: pd.DataFrame, src) -> dict:
             "fit_rows": "both fitted arms see the same k-day window, and only that window",
             "scratch": "gradient boosting on the k-day target windows alone",
             "fine_tune": "residual layer on the transferred twin, same k-day target windows",
+            "capacity": ("both fitted arms use the same HistGradientBoosting hyper-parameters "
+                         "(400 trees, learning rate 0.06, depth 5, 15 leaves); only the rows and "
+                         "the target differ"),
             "sample": "k days drawn uniformly across the non-holdout days, seed 7",
             "holdout": "every third calendar day; excluded from both arms",
             "holdout_days_shared": 0,
@@ -217,18 +252,14 @@ def evaluate(w: pd.DataFrame, src) -> dict:
         src_sel = sel["phys_current"].to_numpy() + src.predict(
             X.assign(phys=sel["phys_current"]))
 
-        scratch = HistGradientBoostingRegressor(max_iter=400, learning_rate=0.06,
-                                                max_depth=5, min_samples_leaf=15,
-                                                random_state=17)
+        scratch = HistGradientBoostingRegressor(**HGB_PARAMS)
         scratch.fit(X, y)
 
         # offset-only adaptation: one number, the cheapest possible transfer layer
         offset = float(np.mean(y - src_sel))
 
-        # a small residual model on top of the transferred prediction
-        fine = HistGradientBoostingRegressor(max_iter=250, learning_rate=0.08, max_depth=4,
-                                             min_samples_leaf=10, l2_regularization=0.5,
-                                             random_state=17)
+        # residual model on top of the transferred prediction, same capacity as scratch
+        fine = HistGradientBoostingRegressor(**HGB_PARAMS)
         fine.fit(X.assign(phys=src_sel), y - src_sel)
 
         pred_scratch = scratch.predict(Xh)
@@ -250,6 +281,10 @@ def evaluate(w: pd.DataFrame, src) -> dict:
             "scratch_r2": round(r2(pred_scratch), 4),
             "transfer_linear_r2": round(r2(pred_off), 4),
             "transfer_finetune_r2": round(r2(pred_fine), 4),
+            "scratch_stopped": round(mae(pred_scratch, stopped), 4),
+            "transfer_finetune_stopped": round(mae(pred_fine, stopped), 4),
+            "scratch_bias": round(bias(pred_scratch), 4),
+            "transfer_finetune_bias": round(bias(pred_fine), 4),
         })
         c = out["curve"][-1]
         print(f"  {k:>4g} d ({len(sel):5d} win, both arms) all: scratch {c['scratch_mae']:.3f} | "
@@ -266,7 +301,16 @@ def main() -> None:
     print(f"target windows {len(w)}  gain {gain:.4f}  "
           f"{w['timestamp'].min()} -> {w['timestamp'].max()}")
     print(w[["p_discharge_bar_g", "load_frac", "i_mean", "oil_t"]].describe().round(2).to_string())
-    src = train_source()
+    # reuse the saved source model unless asked to retrain: it is the twin that was
+    # shipped and scored elsewhere, and retraining it would move every number a little
+    # for no reason
+    saved = MODELS / "transfer_source.joblib"
+    if "--retrain-source" in sys.argv or not saved.exists():
+        src = train_source()
+        print("source model retrained")
+    else:
+        src = joblib.load(saved)
+        print(f"source model loaded from {saved.relative_to(ROOT)}")
     out = evaluate(w, src)
     out["target_gain"] = round(gain, 4)
     (MODELS / "transfer.json").write_text(json.dumps(out, indent=2))

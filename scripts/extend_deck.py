@@ -530,7 +530,7 @@ def slide_validation(prs):
     for i, (head, body) in enumerate([
             ("Health validation", "93.7 healthy mean · 0 % false alarms · 95.1 % of fault windows · 11.6–14 days lead"),
             ("Cost validation", "1.03 kW modelled vs 1.03 kW measured · $825/yr · a leak adds 66 % energy"),
-            ("Next steps", "Transfer study complete · physical-compressor twin with 0.5–3 days of data")]):
+            ("Next steps", "Transfer study complete · physical-compressor twin needs 1–2 weeks of data")]):
         y = 1.60 + i * 1.12
         tb(s, 7.32, y, 5.25, 0.32, head, size=MIN_PT, bold=True, color=HEAD)
         rule(s, 7.32, y + 0.34, 5.25, 0.012)
@@ -676,19 +676,19 @@ def slide_transfer_protocol(prs):
 
 def slide_transfer_results(prs):
     s = new_slide(prs, "Transfer Learning — Results",
-                  "Transfer and training from scratch converge quickly; transfer pays only while data are scarce.")
+                  "At equal model capacity scratch matches transfer for the first days; transfer pays after about a week.")
     img(s, "transfer_curve.png", 0.55, 1.40, 7.70)
     bullets(s, 8.40, 1.45, 4.40, [
         ("Zero-shot — 0.96 A", "17 % better than physics on running windows"),
-        ("Half a day — 0.197 vs 0.238 A", "transfer 17 % better at that amount of data"),
-        ("Three days — 0.136 vs 0.137 A", "parity: scratch has caught up"),
-        ("Two weeks — 0.111 vs 0.115 A", "no benefit from transfer beyond three days"),
+        ("Half a day — 0.242 vs 0.238 A", "no gain: the two are level on running windows"),
+        ("One week — 0.123 vs 0.136 A", "transfer 10 % better on running windows"),
+        ("Two weeks — 0.107 vs 0.111 A", "small edge, near the run-to-run scatter"),
     ], gap=0.04)
     band(s, 0.55, 5.50, 12.23, 0.96,
-         "Transfer is worthwhile when commissioning data are measured in hours rather than weeks; beyond\n"
-         "three days it gives no advantage, and the study reports this rather than an unmeasured gain.")
+         "The holdout is 18 % running, 56 % stopped and 26 % idle, so overall error is mostly idle windows.\n"
+         "The source twin arrives with a −1 A bias, so fine-tuning pays only once a week of data can estimate it.")
     tb(s, 0.55, 6.62, 12.23, 0.34,
-       "23,504 windows of MetroPT-2, day-interleaved holdout; MAE in amperes of motor current.",
+       "23,504 windows of MetroPT-2, day-interleaved holdout; MAE in amperes of motor current; both arms at equal capacity.",
        size=MIN_PT, color=MUTED, italic=True)
 
 
@@ -770,13 +770,13 @@ def slide_next(prs):
             rect(s, x + 2.26, 2.38, 0.22, 0.22, fill=ACCENT, shape=MSO_SHAPE.RIGHT_ARROW)
         x += 2.55
 
-    stat(s, 0.55, 3.86, 3.90, "0.197 A", "0.5 day + transfer, running windows")
-    stat(s, 4.72, 3.86, 3.90, "0.238 A", "same half day, trained from scratch")
-    stat(s, 8.89, 3.86, 3.89, "17 %", "lower error at that amount of data")
+    stat(s, 0.55, 3.86, 3.90, "0.123 A", "one week + transfer, running windows")
+    stat(s, 4.72, 3.86, 3.90, "0.136 A", "same week, trained from scratch")
+    stat(s, 8.89, 3.86, 3.89, "10 %", "lower error at one week")
 
     band(s, 0.55, 5.10, 12.23, 0.92,
-         "Measured on a real second machine. The study also identifies when transfer is unnecessary: beyond\n"
-         "three days of commissioning data, training from scratch performs equally well.")
+         "Measured on a real second machine. Transfer is not a commissioning shortcut: at equal capacity it\n"
+         "gives no gain in the first days, and the crossover is around one week of target data.")
     tb(s, 0.55, 6.22, 12.23, 0.34,
        "Open question for hardware work: how much of the gain survives a machine with different clearances.",
        size=MIN_PT, color=MUTED, italic=True)

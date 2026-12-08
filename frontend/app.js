@@ -676,12 +676,16 @@ async function loadTransfer() {
   const last = c.length ? c[c.length - 1] : null;
   const gainLast = last ? (1 - last.transfer_finetune_running / last.scratch_running) * 100 : null;
   const zsGain = (1 - t.zero_shot_running / t.physics_only_running) * 100;
+  const pct = (x) => `${num(Math.abs(x), 0)} %`;
+  const better = (x) => (x >= 0 ? "better" : "worse");
   $("#tr-notes").innerHTML = [
     `Zero target data: the MetroPT-3 model alone beats the pure physics model by <b>${num(zsGain, 0)} %</b> on running windows (${num(t.zero_shot_running, 2)} A vs ${num(t.physics_only_running, 2)} A) — some of the twin does survive the move.`,
-    `With half a day of target data the transfer layer is <b>${num(gainFirst, 0)} %</b> better than a model trained from scratch on the same half day (${num(first.transfer_finetune_running, 3)} vs ${num(first.scratch_running, 3)} A on running windows).`,
-    last ? `By ${last.days} days the two converge (${num(Math.abs(gainLast), 0)} % apart): once there is enough target data, starting from scratch is just as good.` : "",
-    first ? `Both fitted arms see the same windows: the from-scratch model and the fine-tune layer are each fitted on exactly <b>${first.windows.toLocaleString()}</b> target windows at half a day (and the same count at every k), never on the rest of the record, and the holdout days appear in neither fit.` : "",
-    t.protocol ? `Protocol carried with the results: ${t.protocol.fit_rows}; ${t.protocol.holdout}.` : "",
+    first ? `With half a day of target data the transfer layer is <b>${pct(gainFirst)}</b> ${better(gainFirst)} than a model trained from scratch on the same half day (${num(first.transfer_finetune_running, 3)} vs ${num(first.scratch_running, 3)} A on running windows).` : "",
+    last ? `By ${last.days} days the transfer layer is <b>${pct(gainLast)}</b> ${better(gainLast)} (${num(last.transfer_finetune_running, 3)} vs ${num(last.scratch_running, 3)} A on running windows).` : "",
+    t.running_share_pct != null ? `The holdout is only <b>${num(t.running_share_pct, 0)} % running</b> — ${num(t.stopped_share_pct, 0)} % stopped and ${num(t.idle_on_share_pct, 0)} % idle-but-powered — so an overall error is mostly a score on idle windows; the running column is the one that describes the working machine.` : "",
+    t.zero_shot_bias != null ? `The transferred twin also arrives biased: <b>${num(t.zero_shot_bias, 2)} A</b> overall and <b>${num(t.zero_shot_bias_running, 2)} A</b> on running windows, predicting ${num(t.zero_shot_mean_pred_running, 2)} A where the target draws ${num(t.holdout_mean_current_running, 2)} A. The fine-tune layer has to undo that before it can help.` : "",
+    first ? `Both fitted arms see the same windows <b>and the same model capacity</b>: exactly ${first.windows.toLocaleString()} target windows at half a day (and the same count at every k), never the rest of the record, and the holdout days appear in neither fit.` : "",
+    t.protocol ? `Protocol carried with the results: ${t.protocol.fit_rows}; ${t.protocol.capacity || t.protocol.holdout}.` : "",
     `A one-number offset layer was tested and did not help — a constant correction cannot follow a machine that idles at 0.04 A and runs at 4 A.`,
     `Transfer used only ${t.source.features.length} signals that mean the same thing on both machines; no ambient, no site channel.`,
     `Target: ${t.source.target}, ${t.target_span.join(" → ")}, ${t.target_running_windows.toLocaleString()} running windows of ${t.target_windows.toLocaleString()} (${num(t.running_share_pct, 0)} % duty).`,
