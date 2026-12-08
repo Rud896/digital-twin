@@ -49,7 +49,9 @@
     if (path === "/api/cost") return jsonResponse(window.StaticEngine.cost(body, bundle.cost_seed));
     if (path === "/api/simulate") {
       const out = window.StaticEngine.simulate(body);
-      out.comparison = body && body.compare === false ? null : window.StaticEngine.compareScenarios(body);
+      out.comparison = body && body.compare === false
+        ? null
+        : window.StaticEngine.compareScenarios(body).delta;   // app.py returns compare_scenarios(...)["delta"]
       return jsonResponse(out);
     }
     return jsonResponse({ detail: "not found in static bundle" }, 404);
