@@ -1,0 +1,5 @@
+id,start,end,type,severity,maintenance,windows
+1,2020-04-18 00:00,2020-04-18 23:59,Air leak,High stress,,288
+2,2020-05-29 23:30,2020-05-30 06:00,Air leak,High stress,2020-05-30 12:00,79
+3,2020-06-05 10:00,2020-06-07 14:30,Air leak,High stress,2020-06-08 16:00,574
+4,2020-07-15 14:30,2020-07-15 19:00,Air leak,High stress,2020-07-16 00:00,55

@@ -1,0 +1,5 @@
+# only needed to rebuild the figures, the deck and the technical PDF
+matplotlib>=3.8
+python-pptx>=0.6.23
+pillow>=10.0
+reportlab

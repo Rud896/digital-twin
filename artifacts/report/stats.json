@@ -1,0 +1,21 @@
+{
+  "windows": 50782,
+  "loaded_windows_pct": 35.4,
+  "mean_current_a": 2.061,
+  "mean_current_running_a": 3.734,
+  "mean_oil_c": 62.62,
+  "mean_duty_pct": 16.3,
+  "mean_discharge_bar_g": 10.24,
+  "mean_cycle_min": 170.1,
+  "windows_per_month": {
+    "2020-02": 7135,
+    "2020-03": 7650,
+    "2020-04": 6695,
+    "2020-05": 7168,
+    "2020-06": 7350,
+    "2020-07": 7442,
+    "2020-08": 7323,
+    "2020-09": 19
+  },
+  "fault_windows": 996
+}

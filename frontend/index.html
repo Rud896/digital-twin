@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TwinAPU — Reciprocating Compressor Digital Twin</title>
+<link rel="stylesheet" href="styles.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="boot-error" id="boot-error" hidden>
+  <div class="boot-card">
+    <span class="boot-tag">API not reachable</span>
+    <h2>This dashboard needs the twin service running</h2>
+    <p id="boot-msg">The page has no data of its own — every panel is filled by the Python API.</p>
+    <p>Start the server from the project folder, then open <b>http://localhost:3001</b>:</p>
+    <pre>cd backend
+python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
+    <p>First time only: <code>pip install -r requirements.txt</code> (use a virtual env if you prefer).</p>
+  </div>
+</div>
+
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">◉</div>
+      <div>
+        <div class="brand-name">TwinAPU</div>
+        <div class="brand-sub">digital twin platform</div>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-tab="overview"><span>▤</span>Overview</button>
+      <button class="nav-item" data-tab="maintenance"><span>⛭</span>Maintenance</button>
+      <button class="nav-item" data-tab="cost"><span>$</span>Energy &amp; cost</button>
+      <button class="nav-item" data-tab="simulator"><span>▶</span>Simulator</button>
+      <button class="nav-item" data-tab="model"><span>ƒ</span>Model card</button>
+      <button class="nav-item" data-tab="transfer"><span>⇄</span>Transfer</button>
+    </nav>
+
+    <div class="asset-card">
+      <div class="asset-title" id="asset-name">Compressor APU-01</div>
+      <div class="asset-line"><span>Type</span><b id="asset-type">—</b></div>
+      <div class="asset-line"><span>FAD</span><b id="asset-fad">—</b></div>
+      <div class="asset-line"><span>Band</span><b id="asset-band">—</b></div>
+      <div class="asset-line"><span>Receiver</span><b id="asset-recv">—</b></div>
+    </div>
+
+    <div class="dataset-badge" id="dataset-badge">
+      <span class="dot"></span>
+      <div>
+        <div class="db-title">MetroPT-3 · UCI / Kaggle</div>
+        <div class="db-sub" id="dataset-sub">1.5 M rows · CC BY 4.0</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <h1 id="page-title">Asset overview</h1>
+        <div class="subtitle" id="page-sub">Physics + machine-learning twin · live state</div>
+      </div>
+      <div class="topbar-right">
+        <div class="sync" id="sync-time">connecting…</div>
+        <div class="pill" id="status-pill">—</div>
+        <a class="btn primary" href="/api/export.xlsx" download title="Every 5-minute window: measured, physics, twin, residual and health">Download Excel</a>
+      </div>
+    </header>
+
+    <!-- ================= OVERVIEW ================= -->
+    <section class="tab active" id="tab-overview">
+      <div class="grid-top">
+        <div class="card health-card">
+          <div class="card-head"><h3>Health index</h3><span class="hint">0–100</span></div>
+          <div class="health-body">
+            <div class="ring" id="health-ring">
+              <div class="ring-inner">
+                <div class="ring-value" id="health-value">—</div>
+                <div class="ring-label">health</div>
+              </div>
+            </div>
+            <div class="components" id="health-components"></div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="card kpi">
+            <div class="kpi-label">Motor current · 24 h avg</div>
+            <div class="kpi-value"><span id="kpi-current">—</span><small>A</small></div>
+            <div class="kpi-foot">twin says <b id="kpi-current-pred">—</b> A</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Duty cycle · 24 h</div>
+            <div class="kpi-value"><span id="kpi-duty">—</span><small>%</small></div>
+            <div class="kpi-foot"><b id="kpi-cycles">—</b> starts/h · leak <b id="kpi-leak">—</b> %</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Twin error · 24 h</div>
+            <div class="kpi-value"><span id="kpi-error">—</span><small>A</small></div>
+            <div class="kpi-foot"><b id="kpi-error-pct">—</b> % of measured current</div>
+          </div>
+          <div class="card kpi">
+            <div class="kpi-label">Energy · 24 h</div>
+            <div class="kpi-value"><span id="kpi-energy">—</span><small>kWh</small></div>
+            <div class="kpi-foot">$<b id="kpi-cost">—</b> · <b id="kpi-co2">—</b> kg CO₂</div>
+          </div>
+        </div>
+
+        <div class="card next-maint">
+          <div class="card-head"><h3>Next maintenance</h3><span class="risk" id="risk-badge">—</span></div>
+          <div class="maint-date" id="maint-date">—</div>
+          <div class="maint-sub" id="maint-sub">—</div>
+          <button class="link-btn" data-goto="maintenance">Open planner →</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card chart-card span-2">
+          <div class="card-head">
+            <h3>Health trajectory</h3>
+            <div class="seg" id="range-seg">
+              <button data-hours="24">24 h</button>
+              <button data-hours="168" class="on">7 d</button>
+              <button data-hours="720">30 d</button>
+            </div>
+          </div>
+          <div class="chart-wrap h180"><canvas id="chart-health"></canvas></div>
+          <div class="legend-note">Shaded bands are the air-leak events from the operator's maintenance reports.</div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head"><h3>Digital twin · motor current</h3><span class="hint">measured vs model</span></div>
+          <div class="chart-wrap h200"><canvas id="chart-current"></canvas></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head"><h3>Oil temperature</h3><span class="hint">ideal vs real</span></div>
+          <div class="chart-wrap h200"><canvas id="chart-oil"></canvas></div>
+        </div>
+
+        <div class="card chart-card span-2">
+          <div class="card-head"><h3>Air system</h3><span class="hint">discharge pressure and load state</span></div>
+          <div class="chart-wrap h160"><canvas id="chart-pressure"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MAINTENANCE ================= -->
+    <section class="tab" id="tab-maintenance">
+      <div class="grid-maint">
+        <div class="card plan-card">
+          <div class="card-head"><h3>Recommended intervention</h3><span class="risk" id="m-risk">—</span></div>
+          <div class="plan-date" id="m-date">—</div>
+          <div class="plan-meta" id="m-meta">—</div>
+          <div class="plan-grid">
+            <div><span>Health now</span><b id="m-health">—</b></div>
+            <div><span>Trend</span><b id="m-trend">—</b></div>
+            <div><span>Days to service limit</span><b id="m-days">—</b></div>
+            <div><span>RUL estimate</span><b id="m-rul">—</b></div>
+            <div><span>OEM interval left</span><b id="m-oem">—</b></div>
+            <div><span>Last intervention</span><b id="m-last">—</b></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Why</h3></div>
+          <ul class="reasons" id="m-reasons"></ul>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Subsystem condition</h3><span class="hint">last 24 h</span></div>
+          <div id="m-components" class="subs"></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><h3>Projected health · 30 days</h3><span class="hint">service limit 60</span></div>
+          <div class="chart-wrap h230"><canvas id="chart-projection"></canvas></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Back-test against the operator's failure reports</h3>
+          <span class="hint">would the twin have opened a work order early?</span></div>
+        <table class="table" id="m-validation">
+          <thead><tr><th>Event</th><th>Reported</th><th>Type</th><th>Health in event</th><th>Flagged before report</th><th>Outcome</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ================= COST ================= -->
+    <section class="tab" id="tab-cost">
+      <div class="grid-cost">
+        <div class="card form-card">
+          <div class="card-head"><h3>Operating inputs</h3><button class="link-btn" id="cost-reset">reset to measured</button></div>
+          <div class="form">
+            <label>Electricity tariff <span>USD / kWh</span><input type="number" id="in-tariff" step="0.01" /></label>
+            <label>Running hours <span>h / day</span><input type="number" id="in-hours" step="0.5" /></label>
+            <label>Working days <span>days / month</span><input type="number" id="in-days" step="1" /></label>
+            <label>Discharge pressure <span>bar(g)</span><input type="number" id="in-pressure" step="0.1" /></label>
+            <label>Inlet air temperature <span>°C</span><input type="number" id="in-temp" step="1" /></label>
+            <label>Air demand <span>m³/min FAD</span><input type="number" id="in-demand" step="0.01" /></label>
+            <label>Installed capacity <span>m³/min</span><input type="number" id="in-capacity" step="0.01" /></label>
+            <label>Leakage <span>% of capacity</span><input type="number" id="in-leak" step="1" /></label>
+            <label>Machine degradation <span>0 = new</span><input type="number" id="in-deg" step="0.05" min="0" max="1" /></label>
+            <label>Service cost <span>USD</span><input type="number" id="in-maint" step="10" /></label>
+          </div>
+        </div>
+
+        <div class="cost-results">
+          <div class="card result-main">
+            <div class="card-head"><h3>Cost of running this machine</h3><span class="hint" id="cost-ctx"></span></div>
+            <div class="big-number">$<span id="cost-year">—</span><small> / year</small></div>
+            <div class="result-row">
+              <div><span>per hour</span><b id="cost-hour">—</b></div>
+              <div><span>per day</span><b id="cost-day">—</b></div>
+              <div><span>per month</span><b id="cost-month">—</b></div>
+              <div><span>per 1 000 m³</span><b id="cost-m3">—</b></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Power and energy</h3></div>
+            <div class="mini-grid">
+              <div><span>Average load</span><b id="p-avg">—</b></div>
+              <div><span>Loaded power</span><b id="p-loaded">—</b></div>
+              <div><span>Idle power</span><b id="p-idle">—</b></div>
+              <div><span>Duty cycle</span><b id="p-duty">—</b></div>
+              <div><span>Specific power</span><b id="p-specific">—</b></div>
+              <div><span>kWh / year</span><b id="p-year">—</b></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Where the money goes</h3></div>
+            <div class="bars" id="cost-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h3>Savings opportunities</h3></div>
+            <div class="savings" id="cost-savings"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SIMULATOR ================= -->
+    <section class="tab" id="tab-simulator">
+      <div class="grid-cost">
+        <div class="card form-card">
+          <div class="card-head"><h3>Scenario</h3><span class="hint">first-principles twin</span></div>
+          <div class="form">
+            <label>Simulation length <span>days</span><input type="number" id="sim-days" value="3" min="1" max="30" step="1" /></label>
+            <label>Leak area <span>mm² orifice</span><input type="number" id="sim-leak" value="0.08" step="0.02" min="0" max="6" /></label>
+            <label>Mechanical degradation <span>0–1</span><input type="number" id="sim-fouling" value="0.12" step="0.05" min="0" max="1" /></label>
+            <label>Ambient temperature <span>°C</span><input type="number" id="sim-ambient" value="22" step="1" /></label>
+            <label>Network demand <span>m³/min</span><input type="number" id="sim-demand" value="0.06" step="0.02" /></label>
+            <label>Tariff <span>USD / kWh</span><input type="number" id="sim-tariff" value="0.16" step="0.01" /></label>
+          </div>
+          <button class="primary" id="sim-run">Run twin simulation</button>
+          <div class="sim-note">The generator integrates the receiver mass balance, the oil thermal ODE and the
+            load/unload controller at 10 s steps, then reports what the sensors would have logged.</div>
+        </div>
+
+        <div class="cost-results">
+          <div class="card">
+            <div class="card-head"><h3>Simulated outcome</h3><span class="hint" id="sim-span">—</span></div>
+            <div class="mini-grid">
+              <div><span>Energy</span><b id="sim-energy">—</b></div>
+              <div><span>Cost</span><b id="sim-cost">—</b></div>
+              <div><span>Average power</span><b id="sim-avgkw">—</b></div>
+              <div><span>Duty cycle</span><b id="sim-duty">—</b></div>
+              <div><span>Starts / day</span><b id="sim-cycles">—</b></div>
+              <div><span>Health index</span><b id="sim-health">—</b></div>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Motor current and receiver pressure</h3><span class="hint">generated data</span></div>
+            <div class="chart-wrap h220"><canvas id="chart-sim"></canvas></div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-head"><h3>Oil temperature</h3><span class="hint">thermal ODE output</span></div>
+            <div class="chart-wrap h170"><canvas id="chart-sim-oil"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Against a healthy machine</h3></div>
+            <div class="savings" id="sim-compare"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TRANSFER ================= -->
+    <section class="tab" id="tab-transfer">
+      <div class="card">
+        <div class="card-head"><h3>Can this twin be reused on another compressor?</h3>
+          <span class="hint" id="tr-source">—</span></div>
+        <p class="legend-note" style="margin-top:0">The twin was built on <b>MetroPT-3</b> (a metro-train APU, 2020).
+          The target here is <b>MetroPT-2</b> — a different air-production unit, on a different train, logged in
+          2022, with the same eight analogue sensors. Same physics, same feature set, different machine. The
+          question is how much target data a new machine needs before its twin is usable.</p>
+        <div class="mini-grid" id="tr-kpis" style="margin-top:12px"></div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-head"><h3>Error against the amount of target data</h3>
+          <span class="hint">lower is better · motor current</span></div>
+        <div class="chart-wrap h260" style="height:260px"><canvas id="chart-transfer"></canvas></div>
+        <div class="legend-note">Dashed lines are fixed reference points: the physics model alone, and the
+          MetroPT-3 model applied with no target data at all (zero-shot).</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Numbers behind the chart</h3><span class="hint">MAE (A)</span></div>
+          <table class="table" id="tr-table">
+            <thead><tr><th>Target data</th><th>From scratch</th><th>Twin + fine-tune</th><th>Best</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>What it means</h3></div>
+          <ul class="reasons" id="tr-notes"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= MODEL ================= -->
+    <section class="tab" id="tab-model">
+      <div class="card">
+        <div class="card-head"><h3>Hybrid model performance</h3><span class="hint">trained on the normal first month, tested on the remaining seven</span></div>
+        <div id="model-tables"></div>
+        <div class="legend-note">Oil is scored twice: the static hybrid, and the same hybrid with the
+          online offset a commissioned twin carries. Adapting the current loop was tested and
+          made it worse, so that loop stays static.</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card chart-card">
+          <div class="card-head"><h3>Motor current · train vs test error</h3><span class="hint">MAE against boosting iterations</span></div>
+          <div class="chart-wrap h220"><canvas id="chart-err-current"></canvas></div>
+          <div class="legend-note">The gap between the lines is the part of each fit that does not
+            transfer from February to the rest of the year.</div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><h3>Oil temperature · train vs test error</h3><span class="hint">MAE against boosting iterations</span></div>
+          <div class="chart-wrap h220"><canvas id="chart-err-oil"></canvas></div>
+          <div class="legend-note">Training error keeps falling while test error turns up — the point
+            where the trees start memorising February.</div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="card-head"><h3>Held-out error by month</h3><span class="hint">does the twin drift as the season changes?</span></div>
+        <div class="chart-wrap h200"><canvas id="chart-err-month"></canvas></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card chart-card">
+          <div class="card-head"><h3>What drives the current prediction</h3><span class="hint">MAE increase when the factor is shuffled</span></div>
+          <div class="chart-wrap h260" style="height:260px"><canvas id="chart-factors-current"></canvas></div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><h3>What drives the oil prediction</h3><span class="hint">MAE increase when the factor is shuffled</span></div>
+          <div class="chart-wrap h260" style="height:260px"><canvas id="chart-factors-oil"></canvas></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Factor sensitivity</h3><span class="hint">change in output for a realistic change in the input</span></div>
+        <table class="table" id="factor-table">
+          <thead><tr><th>Factor</th><th>Inter-quartile range</th><th>Effect on output</th><th>Accuracy lost if shuffled</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="legend-note">Effect on output is the mean shift in the predicted value when the factor
+          moves by one inter-quartile range across the held-out period; accuracy lost is the MAE increase when
+          that factor is randomly shuffled.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Export the predicted data</h3><span class="hint">xlsx</span></div>
+        <p class="legend-note" style="margin-top:0">One workbook, three sheets. <b>Predictions</b> holds every
+          5-minute window with the measured value, the physics estimate, the twin output, the
+          residual and the four health components. <b>Daily summary</b> rolls that up into energy,
+          cost and daily error. <b>Model performance</b> carries the tables on this page so the
+          numbers can be checked without the app.</p>
+        <a class="btn" href="/api/export.xlsx" download>Download all 50,782 windows (.xlsx)</a>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><h3>Calibrated constants</h3></div>
+          <div class="kv" id="model-calib"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Dataset</h3></div>
+          <div class="kv" id="model-dataset"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>How it works</h3></div>
+        <div class="method">
+          <div class="step"><b>1 · Physics</b><p>Isentropic compression work, clearance-based volumetric
+            efficiency, swept-volume flow, mechanical and motor losses. This produces the <i>ideal</i> current
+            and discharge temperature at any pressure.</p></div>
+          <div class="step"><b>2 · Calibration</b><p>A single electrical gain is identified on the first month,
+            so the model speaks in the units of this specific motor (power factor, drive, motor efficiency).</p></div>
+          <div class="step"><b>3 · Residual learning</b><p>A gradient-boosted tree learns
+            <code>measured − physics</code> from sensor context the equations cannot see: duty cycle, pressure
+            decay, cycle rate, oil temperature, machine age.</p></div>
+          <div class="step"><b>4 · Health</b><p>Four physically meaningful indicators — leakage, duty,
+            thermal, electrical — are scaled against the healthy month and combined into a 0–100 index.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Digital twin prototype · physics + ML · data: MetroPT-3 (UCI ML Repository, CC BY 4.0)</span>
+      <span id="foot-source"></span>
+    </footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
