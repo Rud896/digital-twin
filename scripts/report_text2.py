@@ -244,12 +244,18 @@ CHAPTER4 = [
     ("p", "The model is delivered as a service rather than as a notebook. The dashboard shown in "
           "Figure 4.7 exposes the live state, the measured and twin time series, the health trend "
           "with the projected service date, the cost calculator and the transfer results, and it can "
-          "export the full 50,782-window prediction table as a workbook. The screenshot was taken "
-          "from the service running against the data used in this report; the transfer tab is shown "
-          "because it is the part of the interface that answers the commissioning question of "
-          "Section 4.9."),
-    ("fig", "ui.png", "The transfer tab of the delivered dashboard, showing the reuse study of "
-            "Section 4.9 with the source and target machines and the data-fraction results.", 5.6),
+          "export the full 50,782-window prediction table as a workbook. Its seven tabs are ordered "
+          "by the question they answer: the overview first, and the replay of the logged record "
+          "immediately after it, because the process schematic is the quickest way to explain what "
+          "the twin is modelling. A dark theme with the same structure is available from the top "
+          "bar; it follows the operating system on first visit and then remembers the choice, which "
+          "matters because the page is meant to sit on a plant-room screen as well as on a laptop. "
+          "The screenshot was taken from the service running against the data used in this report; "
+          "the transfer tab is shown because it is the part of the interface that answers the "
+          "commissioning question of Section 4.9."),
+    ("fig", "ui.png", "The transfer tab of the delivered dashboard: the decision panel, the "
+            "replications behind the curve and the paired tests of Section 4.9, for the source and "
+            "the target machine.", 5.6),
     ("h2", "4.9 Transfer to a second compressor"),
     ("p", "The transfer experiment is the part of the work that answers the question the literature "
           "leaves open. Applied without any target data, the source twin predicts the second machine "

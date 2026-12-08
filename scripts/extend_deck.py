@@ -748,8 +748,8 @@ def slide_interface(prs):
     tb(s, 7.13, h2 + 0.08, 5.17, 0.34, "Transfer — the reuse study in the product",
        size=MIN_PT, bold=True, color=HEAD)
     band(s, 0.55, 6.34, 12.23, 0.70,
-         "Also delivered: a 50,782-row Excel export, a model card at /api/model and a 556 kB portable\n"
-         "HTML build that runs without a server.")
+         "Also delivered: a 50,782-row Excel export, a model card at /api/model, a persistent light/dark\n"
+         "theme and a 2 MB single-file build that runs without a server.")
 
 
 def slide_next(prs):

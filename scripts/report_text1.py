@@ -588,7 +588,7 @@ CHAPTER3 = [
           "dropped rows; it was rewritten with xlsxwriter in constant-memory mode and now takes 15 s "
           "for a 9.6 MB file. The dashboard was also packaged as a single portable HTML file with "
           "the model outputs embedded, so that the results can be shown on a machine without Python; "
-          "the file is 556 kB."),
+          "most of the 2.1 MB file is the embedded data, the 30-day replay buffer in particular."),
     ("h2", "3.12 Validation metrics"),
     ("p", "Four metrics are reported for every model and target: mean absolute error, root mean "
           "squared error, the coefficient of determination and the mean absolute percentage error. "
