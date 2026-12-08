@@ -61,6 +61,7 @@ def build_bundle() -> dict:
             "/api/maintenance": clean(api.maintenance()),
             "/api/model": clean(api.model_card()),
             "/api/dataset": clean(api.dataset()),
+            "/api/transfer": clean(api.transfer_study()),
         },
         "timeseries": {str(h): clean(api.timeseries(hours=h, max_points=480)) for h in RANGES},
         "cost_seed": {
