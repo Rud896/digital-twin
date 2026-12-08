@@ -103,13 +103,24 @@ def transfer_curve() -> None:
     t = json.loads((ROOT / "models/transfer.json").read_text())
     pts = t["curve"] if "curve" in t else t.get("data_curve", [])
     days = [p["days"] for p in pts]
+    n_runs = pts[0].get("n_runs", 1)
     fig, axes = plt.subplots(1, 2, figsize=(7.8, 3.3), sharex=True)
     for ax, sfx, title in ((axes[0], "", "All windows"),
                            (axes[1], "_running", "Running windows only")):
-        scr = [p["scratch_mae" if not sfx else "scratch_running"] for p in pts]
-        trn = [p["transfer_finetune_mae" if not sfx else "transfer_finetune_running"] for p in pts]
-        ax.plot(days, scr, marker="o", color=MUTED, linewidth=1.8, label="from scratch")
-        ax.plot(days, trn, marker="s", color=ACCENT, linewidth=2.0, label="twin + fine-tune")
+        sk = "scratch_mae" if not sfx else "scratch_running"
+        tk = "transfer_finetune_mae" if not sfx else "transfer_finetune_running"
+        scr = [p[sk] for p in pts]
+        trn = [p[tk] for p in pts]
+        scr_sd = [p.get(f"{sk}_sd", 0.0) for p in pts]
+        trn_sd = [p.get(f"{tk}_sd", 0.0) for p in pts]
+        ax.fill_between(days, np.subtract(scr, scr_sd), np.add(scr, scr_sd),
+                        color=MUTED, alpha=0.16, linewidth=0)
+        ax.fill_between(days, np.subtract(trn, trn_sd), np.add(trn, trn_sd),
+                        color=ACCENT, alpha=0.16, linewidth=0)
+        ax.plot(days, scr, marker="o", color=MUTED, linewidth=1.8,
+                label=f"from scratch (mean ± 1 s.d., n = {n_runs})")
+        ax.plot(days, trn, marker="s", color=ACCENT, linewidth=2.0,
+                label="twin + fine-tune")
         ax.axhline(t["physics_only" + sfx], color="#B03A2E", linestyle=":", linewidth=1.4,
                    label="physics only")
         zs = t["zero_shot_mae"] if not sfx else t["zero_shot_running"]
@@ -179,11 +190,14 @@ def data_volume() -> None:
     pts = t["curve"]
     fig, ax = plt.subplots(figsize=(5.6, 3.0))
     days = [p["days"] for p in pts]
-    ax.plot(days, [p["scratch_running"] for p in pts], marker="o", color=MUTED,
-            linewidth=1.8, label="from scratch")
-    ax.plot(days, [p["transfer_finetune_running"] for p in pts], marker="s", color=ACCENT,
-            linewidth=2.0, label="transfer + fine-tune")
-    ax.fill_between(days, 0.15, 0.30, color=LIGHT, zorder=0)
+    scr = np.array([p["scratch_running"] for p in pts])
+    trn = np.array([p["transfer_finetune_running"] for p in pts])
+    scr_sd = np.array([p.get("scratch_running_sd", 0.0) for p in pts])
+    trn_sd = np.array([p.get("transfer_finetune_running_sd", 0.0) for p in pts])
+    ax.plot(days, scr, marker="o", color=MUTED, linewidth=1.8, label="from scratch")
+    ax.plot(days, trn, marker="s", color=ACCENT, linewidth=2.0, label="transfer + fine-tune")
+    ax.fill_between(days, scr - scr_sd, scr + scr_sd, color=MUTED, alpha=0.16, linewidth=0)
+    ax.fill_between(days, trn - trn_sd, trn + trn_sd, color=ACCENT, alpha=0.16, linewidth=0)
     ax.set_xscale("log")
     ax.set_xticks(days)
     ax.set_xticklabels([f"{d:g} d" for d in days])

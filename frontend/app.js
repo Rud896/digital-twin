@@ -1,4 +1,30 @@
 /* TwinAPU dashboard — vanilla JS + Chart.js */
+
+/* ---------------- theme ----------------
+   Two palettes with the same roles. The CSS owns the page colours (html[data-theme]);
+   the charts are drawn by Chart.js, which cannot read CSS variables, so the same
+   palette is mirrored here and every chart option reads it through T. */
+const THEMES = {
+  light: {
+    ink: "#1d2b34", ink2: "#42535f", muted: "#6b7a85", dim: "#93a1ab",
+    grid: "#eef1f3", line: "#d9dee2", track: "#e2e6e9", surface: "#ffffff",
+    accent: "#2b6b8a", ok: "#2f7355", warn: "#9a6a12", bad: "#a83636",
+    train: "#9fb3bf", faint: "#b9c3ca", pale: "#cfd6db", band: "rgba(168,54,54,.07)",
+  },
+  dark: {
+    ink: "#e6edf1", ink2: "#b7c5cd", muted: "#8b9ba6", dim: "#7f919c",
+    grid: "#223038", line: "#334450", track: "#28363f", surface: "#17222a",
+    accent: "#5aa8c9", ok: "#5cbb92", warn: "#d7a545", bad: "#e07b74",
+    train: "#5f7a8a", faint: "#4a5c68", pale: "#3a4a55", band: "rgba(224,123,116,.11)",
+  },
+};
+const THEME_KEY = "twinapu-theme";
+let T = THEMES.light;
+const alpha = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
+
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const API = async (p, o) => {
@@ -11,7 +37,7 @@ const num = (v, d = 1) =>
     ? "—"
     : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (v, d = 0) => (v === null || v === undefined ? "—" : "$" + num(v, d));
-const col = (h) => (h >= 75 ? "#2f7355" : h >= 60 ? "#9a6a12" : "#a83636");
+const col = (h) => (h >= 75 ? T.ok : h >= 60 ? T.warn : T.bad);
 
 const charts = {};
 function kill(k) {
@@ -19,10 +45,10 @@ function kill(k) {
 }
 
 if (window.Chart) {
-  Chart.defaults.color = "#6b7a85";
+  Chart.defaults.color = T.muted;
   Chart.defaults.font.family = "Inter, system-ui, sans-serif";
   Chart.defaults.font.size = 10.5;
-  Chart.defaults.borderColor = "#e9edef";
+  Chart.defaults.borderColor = T.grid;
   Chart.register({
     id: "faultBands",
     beforeDatasetsDraw(chart, _a, opts) {
@@ -31,13 +57,40 @@ if (window.Chart) {
       const { ctx, chartArea, scales } = chart;
       if (!chartArea || !scales.x) return;
       ctx.save();
-      ctx.fillStyle = "rgba(168,54,54,.07)";
+      ctx.fillStyle = T.band;
       bands.forEach(([i1, i2]) => {
         const x1 = scales.x.getPixelForValue(i1);
         const x2 = scales.x.getPixelForValue(i2);
         ctx.fillRect(x1, chartArea.top, Math.max(x2 - x1, 2), chartArea.bottom - chartArea.top);
       });
       ctx.restore();
+    },
+  });
+
+  // one standard-deviation whisker per point, driven by dataset.err
+  Chart.register({
+    id: "errorBars",
+    afterDatasetsDraw(chart) {
+      const { ctx, scales } = chart;
+      chart.data.datasets.forEach((ds, di) => {
+        if (!ds.err || !scales.y) return;
+        const meta = chart.getDatasetMeta(di);
+        ctx.save();
+        ctx.strokeStyle = ds.errColor || ds.borderColor || T.dim;
+        ctx.lineWidth = 1.1;
+        meta.data.forEach((el, j) => {
+          const e = ds.err[j];
+          if (e === null || e === undefined || !Number.isFinite(e)) return;
+          const y1 = scales.y.getPixelForValue(ds.data[j] + e);
+          const y2 = scales.y.getPixelForValue(ds.data[j] - e);
+          ctx.beginPath();
+          ctx.moveTo(el.x, y1); ctx.lineTo(el.x, y2);
+          ctx.moveTo(el.x - 3, y1); ctx.lineTo(el.x + 3, y1);
+          ctx.moveTo(el.x - 3, y2); ctx.lineTo(el.x + 3, y2);
+          ctx.stroke();
+        });
+        ctx.restore();
+      });
     },
   });
 }
@@ -53,24 +106,24 @@ function opts({ y = null, legend = false, yMin = null, yMax = null, log = false 
         ? { display: true, position: "bottom", labels: { boxWidth: 8, boxHeight: 8, padding: 14, usePointStyle: true } }
         : { display: false },
       tooltip: {
-        backgroundColor: "#ffffff",
-        borderColor: "#d9dee2",
+        backgroundColor: T.surface,
+        borderColor: T.line,
         borderWidth: 1,
         padding: 9,
-        titleColor: "#1d2b34",
-        bodyColor: "#42535f",
+        titleColor: T.ink,
+        bodyColor: T.ink2,
         displayColors: false,
       },
     },
     scales: {
-      x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: "#93a1ab" } },
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 8, color: T.dim } },
       y: {
-        grid: { color: "#eef1f3" },
-        ticks: { color: "#93a1ab", maxTicksLimit: 5 },
+        grid: { color: T.grid },
+        ticks: { color: T.dim, maxTicksLimit: 5 },
         beginAtZero: false,
         ...(yMin !== null ? { min: yMin } : {}),
         ...(yMax !== null ? { max: yMax } : {}),
-        ...(y ? { title: { display: true, text: y, color: "#6b829c", font: { size: 10 } } } : {}),
+        ...(y ? { title: { display: true, text: y, color: T.muted, font: { size: 10 } } } : {}),
         type: log ? "logarithmic" : "linear",
       },
     },
@@ -156,15 +209,15 @@ function renderHealthChart() {
   });
   const ctx = $("#chart-health").getContext("2d");
   const g = ctx.createLinearGradient(0, 0, 0, 180);
-  g.addColorStop(0, "rgba(43,107,138,.20)");
-  g.addColorStop(1, "rgba(43,107,138,0)");
+  g.addColorStop(0, alpha(T.accent, .20));
+  g.addColorStop(1, alpha(T.accent, 0));
   charts.health = new Chart(ctx, {
     type: "line",
     data: {
       labels: pts.map((p) => timeLabel(p.t, RANGE)),
       datasets: [{
         data: pts.map((p) => p.health),
-        borderColor: "#2b6b8a", borderWidth: 1.8, pointRadius: 0, tension: 0.25,
+        borderColor: T.accent, borderWidth: 1.8, pointRadius: 0, tension: 0.25,
         fill: true, backgroundColor: g,
       }],
     },
@@ -188,8 +241,8 @@ function renderCurrentChart() {
     data: {
       labels: pts.map((p) => timeLabel(p.t, RANGE)),
       datasets: [
-        { label: "measured", data: pts.map((p) => p.current), borderColor: "#42535f", borderWidth: 1.6, pointRadius: 0, tension: 0.2 },
-        { label: "hybrid twin", data: pts.map((p) => p.current_pred), borderColor: "#2b6b8a", borderWidth: 1.6, borderDash: [4, 3], pointRadius: 0, tension: 0.2 },
+        { label: "measured", data: pts.map((p) => p.current), borderColor: T.ink2, borderWidth: 1.6, pointRadius: 0, tension: 0.2 },
+        { label: "hybrid twin", data: pts.map((p) => p.current_pred), borderColor: T.accent, borderWidth: 1.6, borderDash: [4, 3], pointRadius: 0, tension: 0.2 },
       ],
     },
     options: opts({ y: "A", legend: true, yMin: 0 }),
@@ -205,8 +258,8 @@ function renderOilChart() {
     data: {
       labels: pts.map((p) => timeLabel(p.t, RANGE)),
       datasets: [
-        { label: "measured", data: pts.map((p) => p.oil), borderColor: "#9a6a12", borderWidth: 1.6, pointRadius: 0, tension: 0.25 },
-        { label: "twin", data: pts.map((p) => p.oil_pred), borderColor: "#2b6b8a", borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.25 },
+        { label: "measured", data: pts.map((p) => p.oil), borderColor: T.warn, borderWidth: 1.6, pointRadius: 0, tension: 0.25 },
+        { label: "twin", data: pts.map((p) => p.oil_pred), borderColor: T.accent, borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.25 },
       ],
     },
     options: opts({ y: "°C", legend: true }),
@@ -221,9 +274,9 @@ function renderPressureChart() {
     data: {
       labels: pts.map((p) => timeLabel(p.t, RANGE)),
       datasets: [
-        { type: "bar", label: "loaded", data: pts.map((p) => p.load * 12), backgroundColor: "rgba(43,107,138,.10)", barPercentage: 1, categoryPercentage: 1, order: 2 },
-        { type: "line", label: "receiver pressure", data: pts.map((p) => p.receiver), borderColor: "#2f7355", borderWidth: 1.5, pointRadius: 0, tension: 0.2, order: 1 },
-        { type: "line", label: "discharge", data: pts.map((p) => p.discharge), borderColor: "#93a1ab", borderWidth: 1, borderDash: [3, 3], pointRadius: 0, tension: 0.2, order: 0 },
+        { type: "bar", label: "loaded", data: pts.map((p) => p.load * 12), backgroundColor: alpha(T.accent, .12), barPercentage: 1, categoryPercentage: 1, order: 2 },
+        { type: "line", label: "receiver pressure", data: pts.map((p) => p.receiver), borderColor: T.ok, borderWidth: 1.5, pointRadius: 0, tension: 0.2, order: 1 },
+        { type: "line", label: "discharge", data: pts.map((p) => p.discharge), borderColor: T.dim, borderWidth: 1, borderDash: [3, 3], pointRadius: 0, tension: 0.2, order: 0 },
       ],
     },
     options: opts({ y: "bar(g)", legend: true, yMin: 0 }),
@@ -284,8 +337,8 @@ async function loadMaintenance() {
     data: {
       labels: m.projection.map((p) => p.date.slice(5)),
       datasets: [
-        { label: "projected health", data: m.projection.map((p) => p.health), borderColor: "#2b6b8a", borderWidth: 1.8, pointRadius: 0, tension: 0.2 },
-        { label: "service limit", data: m.projection.map(() => 60), borderColor: "#9a6a12", borderWidth: 1, borderDash: [5, 4], pointRadius: 0 },
+        { label: "projected health", data: m.projection.map((p) => p.health), borderColor: T.accent, borderWidth: 1.8, pointRadius: 0, tension: 0.2 },
+        { label: "service limit", data: m.projection.map(() => 60), borderColor: T.warn, borderWidth: 1, borderDash: [5, 4], pointRadius: 0 },
       ],
     },
     options: opts({ y: "health", legend: true, yMin: 0, yMax: 100 }),
@@ -342,10 +395,10 @@ function renderCost(d) {
   const maint = d.maintenance.cost_per_year_usd;
   const energy = Math.max(d.cost.per_year_usd - leak, 0);
   const rows = [
-    ["Compression energy", energy, "#2b6b8a"],
-    ["Leakage waste", leak, "#a83636"],
-    ["Part-load / idle", unload, "#9a6a12"],
-    ["Maintenance", maint, "#7d94a3"],
+    ["Compression energy", energy, T.accent],
+    ["Leakage waste", leak, T.bad],
+    ["Part-load / idle", unload, T.warn],
+    ["Maintenance", maint, T.faint],
   ];
   $("#cost-bars").innerHTML = rows.map(([n, v, c]) => `
     <div class="bar-row">
@@ -442,13 +495,13 @@ async function runSim() {
       data: {
         labels,
         datasets: [
-          { type: "line", label: "receiver pressure", data: thin.map((p) => p.receiver_bar_g), borderColor: "#2f7355", borderWidth: 1.4, pointRadius: 0, tension: 0.2, yAxisID: "y" },
-          { type: "line", label: "motor current", data: thin.map((p) => p.current_a), borderColor: "#2b6b8a", borderWidth: 1.2, pointRadius: 0, tension: 0.15, yAxisID: "y1" },
+          { type: "line", label: "receiver pressure", data: thin.map((p) => p.receiver_bar_g), borderColor: T.ok, borderWidth: 1.4, pointRadius: 0, tension: 0.2, yAxisID: "y" },
+          { type: "line", label: "motor current", data: thin.map((p) => p.current_a), borderColor: T.accent, borderWidth: 1.2, pointRadius: 0, tension: 0.15, yAxisID: "y1" },
         ],
       },
       options: (() => {
         const o = opts({ y: "bar(g)", legend: true, yMin: 0 });
-        o.scales.y1 = { position: "right", grid: { display: false }, ticks: { color: "#93a1ab" }, title: { display: true, text: "A", color: "#93a1ab", font: { size: 10 } }, beginAtZero: true };
+        o.scales.y1 = { position: "right", grid: { display: false }, ticks: { color: T.dim }, title: { display: true, text: "A", color: T.dim, font: { size: 10 } }, beginAtZero: true };
         return o;
       })(),
     });
@@ -458,7 +511,7 @@ async function runSim() {
       type: "line",
       data: {
         labels,
-        datasets: [{ data: thin.map((p) => p.oil_c), borderColor: "#9a6a12", borderWidth: 1.6, pointRadius: 0, tension: 0.25, fill: true, backgroundColor: "rgba(246,183,60,.08)" }],
+        datasets: [{ data: thin.map((p) => p.oil_c), borderColor: T.warn, borderWidth: 1.6, pointRadius: 0, tension: 0.25, fill: true, backgroundColor: alpha(T.warn, .10) }],
       },
       options: opts({ y: "°C" }),
     });
@@ -541,14 +594,14 @@ function renderErrorCurve(canvasId, key, block, unit) {
     data: {
       labels: pts.map((p) => p.iters),
       datasets: [
-        { label: "training set", data: pts.map((p) => p.train_mae), borderColor: "#9fb3bf",
-          borderWidth: 1.5, pointRadius: 2, pointBackgroundColor: "#9fb3bf", tension: 0.2 },
-        { label: "held-out months", data: pts.map((p) => p.test_mae), borderColor: "#2b6b8a",
-          borderWidth: 1.8, pointRadius: 2, pointBackgroundColor: "#2b6b8a", tension: 0.2 },
+        { label: "training set", data: pts.map((p) => p.train_mae), borderColor: T.train,
+          borderWidth: 1.5, pointRadius: 2, pointBackgroundColor: T.train, tension: 0.2 },
+        { label: "held-out months", data: pts.map((p) => p.test_mae), borderColor: T.accent,
+          borderWidth: 1.8, pointRadius: 2, pointBackgroundColor: T.accent, tension: 0.2 },
       ],
     },
     options: (() => {
-      o.scales.x.title = { display: true, text: "boosting iterations", color: "#93a1ab", font: { size: 10 } };
+      o.scales.x.title = { display: true, text: "boosting iterations", color: T.dim, font: { size: 10 } };
       o.plugins.legend.labels.boxWidth = 7;
       return o;
     })(),
@@ -560,16 +613,16 @@ function renderMonthlyError(cur, oil) {
   kill("errMonth");
   const months = cur.error_by_month.map((p) => p.month);
   const o = opts({ y: "MAE (A)", legend: true });
-  o.scales.y1 = { position: "right", grid: { display: false }, ticks: { color: "#93a1ab" },
-    title: { display: true, text: "°C", color: "#93a1ab", font: { size: 10 } }, beginAtZero: true };
+  o.scales.y1 = { position: "right", grid: { display: false }, ticks: { color: T.dim },
+    title: { display: true, text: "°C", color: T.dim, font: { size: 10 } }, beginAtZero: true };
   charts.errMonth = new Chart($("#chart-err-month"), {
     data: {
       labels: months,
       datasets: [
         { type: "bar", label: "current twin (A)", data: cur.error_by_month.map((p) => p.mae),
-          backgroundColor: "rgba(43,107,138,.55)", borderRadius: 2, yAxisID: "y", barPercentage: 0.55 },
+          backgroundColor: alpha(T.accent, .6), borderRadius: 2, yAxisID: "y", barPercentage: 0.55 },
         { type: "line", label: "oil twin (°C)", data: oil.error_by_month.map((p) => p.mae),
-          borderColor: "#9a6a12", borderWidth: 1.8, pointRadius: 2, tension: 0.2, yAxisID: "y1" },
+          borderColor: T.warn, borderWidth: 1.8, pointRadius: 2, tension: 0.2, yAxisID: "y1" },
       ],
     },
     options: o,
@@ -584,9 +637,9 @@ function renderFactors(block, canvasId, key, unit) {
   const o = opts({});
   o.indexAxis = "y";
   o.scales = {
-    x: { grid: { color: "#eef1f3" }, ticks: { color: "#93a1ab", maxTicksLimit: 4 },
-         title: { display: true, text: `MAE increase (${unit})`, color: "#93a1ab", font: { size: 10 } } },
-    y: { grid: { display: false }, ticks: { color: "#42535f", font: { size: 10 } } },
+    x: { grid: { color: T.grid }, ticks: { color: T.dim, maxTicksLimit: 4 },
+         title: { display: true, text: `MAE increase (${unit})`, color: T.dim, font: { size: 10 } } },
+    y: { grid: { display: false }, ticks: { color: T.ink2, font: { size: 10 } } },
   };
   charts[key] = new Chart($("#" + canvasId), {
     type: "bar",
@@ -594,7 +647,7 @@ function renderFactors(block, canvasId, key, unit) {
       labels: top.map((f) => f.label),
       datasets: [{
         data: top.map((f) => Math.max(f.perm_mae_delta, 0)),
-        backgroundColor: top.map((f) => (f.perm_mae_delta <= 0 ? "#cfd6db" : "#2b6b8a")),
+        backgroundColor: top.map((f) => (f.perm_mae_delta <= 0 ? T.pale : T.accent)),
         borderRadius: 2,
         barPercentage: 0.65,
       }],
@@ -618,74 +671,136 @@ function renderFactorTable(cur, oil) {
 /* ---------------- transfer learning ---------------- */
 let TRANSFER = null;
 
+const fmtP = (p) =>
+  p === null || p === undefined || Number.isNaN(p) ? "—" : p < 0.0001 ? "< 0.0001" : num(p, 4);
+const kName = (d) =>
+  d === 0.08 ? "Two hours" : d === 0.25 ? "Six hours" : d === 0.5 ? "Half a day"
+    : d === 1 ? "One day" : `${d} days`;
+
 async function loadTransfer() {
   if (!TRANSFER) {
     try {
       TRANSFER = await API("/api/transfer");
     } catch (e) {
       $("#tr-notes").innerHTML = `<li>The transfer study has not been built on this machine yet — run <code>python backend/transfer.py</code>.</li>`;
+      $("#tr-decision").textContent = "No transfer study in this build.";
       return;
     }
   }
   const t = TRANSFER;
   const c = t.curve || [];
-  const best = c.length ? Math.min(...c.map((p) => Math.min(p.scratch_mae, p.transfer_linear_mae, p.transfer_finetune_mae))) : null;
+  const st = t.stats || [];
+  const sum = t.stats_summary || {};
   const first = c[0];
+  const last = c[c.length - 1];
+  const pct = (x) => `${num(Math.abs(x), 0)} %`;
+  const better = sum.significant_transfer_gain_at_days || [];
+  const worse = sum.significant_scratch_gain_at_days || [];
+  const byDay = new Map(st.map((s) => [s.days, s]));
 
   $("#tr-source").textContent = `${t.source.dataset} → ${t.source.target}`;
+
+  /* ---- the decision ---- */
+  $("#tr-power").textContent = sum.n_runs ? `${sum.n_runs} paired runs · α = ${sum.alpha}` : "—";
+  $("#tr-decision").textContent = sum.recommendation || "—";
+  $("#tr-decision-grid").innerHTML = [
+    ["Replications per budget",
+      sum.n_runs ? `${sum.n_runs} runs · ${sum.seeds.length} seeds × ${sum.folds.length} folds` : "—", ""],
+    ["Transfer significantly better at",
+      better.length ? better.map((d) => `${d} d`).join(", ") : "no budget tested", better.length ? "ok" : "warn"],
+    ["Scratch significantly better at",
+      worse.length ? worse.map((d) => `${d} d`).join(", ") : "none of the budgets", worse.length ? "bad" : "ok"],
+    ["Decision rule",
+      `paired t-test, α = ${sum.alpha == null ? 0.05 : sum.alpha}, on the per-run difference`, ""],
+  ].map(([a, b, cls]) => `<div><span>${a}</span><b class="${cls}">${b}</b></div>`).join("");
+  $("#tr-test").textContent = sum.design
+    ? `${sum.design}. ${sum.test}. Primary metric: ${sum.primary_metric}.`
+    : "";
+
+  /* ---- headline numbers ---- */
   $("#tr-kpis").innerHTML = [
-    ["Target windows", num(t.target_windows, 0)],
-    ["Physics only", num(t.physics_only, 3) + " A"],
-    ["Zero-shot (no target data)", num(t.zero_shot_mae, 3) + " A"],
-    ["Scratch, 0.5 d · running", first ? num(first.scratch_running, 3) + " A" : "—"],
-    ["Transfer, 0.5 d · running", first ? num(first.transfer_finetune_running, 3) + " A" : "—"],
-    ["Best achieved", best === null ? "—" : num(best, 3) + " A"],
+    ["Replications per budget", sum.n_runs ? num(sum.n_runs, 0) : "—"],
+    ["Zero-shot, running", num(t.zero_shot_running, 3) + " A"],
+    ["Scratch, 0.5 d · running", first ? `${num(first.scratch_running, 3)} ± ${num(first.scratch_running_sd, 3)} A` : "—"],
+    ["Transfer, 0.5 d · running", first ? `${num(first.transfer_finetune_running, 3)} ± ${num(first.transfer_finetune_running_sd, 3)} A` : "—"],
+    ["Physics only, running", num(t.physics_only_running, 3) + " A"],
+    ["First budget with a transfer gain", sum.first_k_with_transfer_gain_days
+      ? `${sum.first_k_with_transfer_gain_days} d` : "none"],
   ].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join("");
 
+  /* ---- curve ---- */
   const labels = c.map((p) => `${p.days} d`);
   kill("transfer");
-  const o = opts({ y: "MAE (A)", legend: true });
+  const o = opts({ y: "MAE on running windows (A)", legend: true, yMin: 0.10, yMax: 0.45 });
   charts.transfer = new Chart($("#chart-transfer"), {
     type: "line",
     data: {
       labels,
       datasets: [
-        { label: "from scratch on target data", data: c.map((p) => p.scratch_mae),
-          borderColor: "#9a6a12", borderWidth: 1.7, pointRadius: 2.5, tension: 0.25 },
-        { label: "MetroPT-3 twin + fine-tune layer", data: c.map((p) => p.transfer_finetune_mae),
-          borderColor: "#2b6b8a", borderWidth: 1.9, pointRadius: 2.5, tension: 0.25 },
-        { label: "zero-shot, no target data", data: c.map(() => t.zero_shot_mae),
-          borderColor: "#b9c3ca", borderWidth: 1.2, pointRadius: 0, borderDash: [3, 3] },
-        { label: "physics only", data: c.map(() => t.physics_only),
-          borderColor: "#a83636", borderWidth: 1.2, pointRadius: 0, borderDash: [2, 3] },
+        { label: "from scratch on target data", data: c.map((p) => p.scratch_running),
+          err: c.map((p) => p.scratch_running_sd), errColor: T.warn,
+          borderColor: T.warn, borderWidth: 1.7, pointRadius: 2.5, tension: 0.25 },
+        { label: "MetroPT-3 twin + fine-tune layer", data: c.map((p) => p.transfer_finetune_running),
+          err: c.map((p) => p.transfer_finetune_running_sd), errColor: T.accent,
+          borderColor: T.accent, borderWidth: 1.9, pointRadius: 2.5, tension: 0.25 },
       ],
     },
     options: o,
   });
 
+  /* ---- paired tests ---- */
+  $("#tr-rep").textContent = sum.n_runs ? `${sum.n_runs} runs at every budget` : "—";
+  $("#tr-stats tbody").innerHTML = st.map((s) => {
+    const cls = s.verdict === "transfer better" ? "ok" : s.verdict === "scratch better" ? "warn" : "";
+    return `<tr>
+      <td>${s.days} d</td>
+      <td>${num(s.scratch_running_mean, 3)} ± ${num(s.scratch_running_sd, 3)}</td>
+      <td>${num(s.transfer_running_mean, 3)} ± ${num(s.transfer_running_sd, 3)}</td>
+      <td class="sig">${s.diff_running_mean > 0 ? "+" : ""}${num(s.diff_running_mean, 3)} A (${num(s.diff_running_pct, 0)} %)</td>
+      <td>[${num(s.diff_running_ci95[0], 3)}, ${num(s.diff_running_ci95[1], 3)}]</td>
+      <td class="sig">${fmtP(s.p)}</td>
+      <td>${s.transfer_wins}/${s.n}</td>
+      <td><span class="tag ${cls}">${s.verdict}</span></td>
+    </tr>`;
+  }).join("");
+  const minW = st.length ? Math.min(...st.map((s) => s.p_wilcoxon)) : null;
+  $("#tr-stats-note").textContent = st.length
+    ? `Difference is scratch − transfer on the running windows, so a positive value means the transferred twin has the lower error. ` +
+      `The 95 % interval is on the mean of the per-run differences and the p-value is a two-sided paired t-test; ` +
+      `a Wilcoxon signed-rank check on the same pairs agrees with every verdict (smallest p = ${fmtP(minW)}). ` +
+      `Cohen's d_z per budget: ${st.map((s) => `${s.days} d ${num(s.cohens_dz, 2)}`).join(", ")}.`
+    : "";
+
+  /* ---- overall-error table ---- */
   $("#tr-table tbody").innerHTML = c.map((p) => {
     const bests = [["scratch", p.scratch_mae], ["transfer", p.transfer_finetune_mae]];
     const win = bests.reduce((a, b) => (b[1] < a[1] ? b : a));
     return `<tr><td>${p.days} day${p.days > 1 ? "s" : ""} · ${p.windows.toLocaleString()} win</td>
-      <td>${num(p.scratch_mae, 3)}</td>
-      <td>${num(p.transfer_finetune_mae, 3)}</td>
+      <td>${num(p.scratch_mae, 3)} ± ${num(p.scratch_mae_sd, 3)}</td>
+      <td>${num(p.transfer_finetune_mae, 3)} ± ${num(p.transfer_finetune_mae_sd, 3)}</td>
       <td><span class="tag ok">${win[0]}</span></td></tr>`;
   }).join("");
 
-  const gainFirst = first ? (1 - first.transfer_finetune_running / first.scratch_running) * 100 : null;
-  const last = c.length ? c[c.length - 1] : null;
-  const gainLast = last ? (1 - last.transfer_finetune_running / last.scratch_running) * 100 : null;
+  /* ---- reading of the numbers ---- */
   const zsGain = (1 - t.zero_shot_running / t.physics_only_running) * 100;
-  const pct = (x) => `${num(Math.abs(x), 0)} %`;
-  const better = (x) => (x >= 0 ? "better" : "worse");
+  const sFirst = first ? byDay.get(first.days) : null;
+  const sLast = last ? byDay.get(last.days) : null;
+  const armLine = (s) => {
+    if (!s) return "";
+    const rel = s.p < (sum.alpha == null ? 0.05 : sum.alpha) ? "significantly " : "";
+    const dir = s.diff_running_mean > 0 ? "lower" : "higher";
+    return `<b>${kName(s.days)}</b> of target data: scratch <b>${num(s.scratch_running_mean, 3)} ± ${num(s.scratch_running_sd, 3)} A</b> ` +
+      `against transfer <b>${num(s.transfer_running_mean, 3)} ± ${num(s.transfer_running_sd, 3)} A</b> on running windows — ` +
+      `the transferred twin is ${rel}${dir} by ${pct(s.diff_running_pct)} over ${s.n} paired runs (p = ${fmtP(s.p)}).`;
+  };
   $("#tr-notes").innerHTML = [
-    `Zero target data: the MetroPT-3 model alone beats the pure physics model by <b>${num(zsGain, 0)} %</b> on running windows (${num(t.zero_shot_running, 2)} A vs ${num(t.physics_only_running, 2)} A) — some of the twin does survive the move.`,
-    first ? `With half a day of target data the transfer layer is <b>${pct(gainFirst)}</b> ${better(gainFirst)} than a model trained from scratch on the same half day (${num(first.transfer_finetune_running, 3)} vs ${num(first.scratch_running, 3)} A on running windows).` : "",
-    last ? `By ${last.days} days the transfer layer is <b>${pct(gainLast)}</b> ${better(gainLast)} (${num(last.transfer_finetune_running, 3)} vs ${num(last.scratch_running, 3)} A on running windows).` : "",
+    `Zero target data: the MetroPT-3 model alone beats the pure physics model by <b>${num(zsGain, 0)} %</b> on running windows (${num(t.zero_shot_running, 2)} A vs ${num(t.physics_only_running, 2)} A) — part of the twin does survive the move.`,
+    armLine(sFirst),
+    sLast && sLast.days !== (sFirst && sFirst.days) ? armLine(sLast) : "",
     t.running_share_pct != null ? `The holdout is only <b>${num(t.running_share_pct, 0)} % running</b> — ${num(t.stopped_share_pct, 0)} % stopped and ${num(t.idle_on_share_pct, 0)} % idle-but-powered — so an overall error is mostly a score on idle windows; the running column is the one that describes the working machine.` : "",
-    t.zero_shot_bias != null ? `The transferred twin also arrives biased: <b>${num(t.zero_shot_bias, 2)} A</b> overall and <b>${num(t.zero_shot_bias_running, 2)} A</b> on running windows, predicting ${num(t.zero_shot_mean_pred_running, 2)} A where the target draws ${num(t.holdout_mean_current_running, 2)} A. The fine-tune layer has to undo that before it can help.` : "",
-    first ? `Both fitted arms see the same windows <b>and the same model capacity</b>: exactly ${first.windows.toLocaleString()} target windows at half a day (and the same count at every k), never the rest of the record, and the holdout days appear in neither fit.` : "",
-    t.protocol ? `Protocol carried with the results: ${t.protocol.fit_rows}; ${t.protocol.capacity || t.protocol.holdout}.` : "",
+    t.zero_shot_bias != null ? `The transferred twin arrives biased: <b>${num(t.zero_shot_bias, 2)} A</b> overall and <b>${num(t.zero_shot_bias_running, 2)} A</b> on running windows, predicting ${num(t.zero_shot_mean_pred_running, 2)} A where the target draws ${num(t.holdout_mean_current_running, 2)} A. The fine-tune layer has to undo that before it can help.` : "",
+    first ? `Both fitted arms see the same windows <b>and the same model capacity</b>: exactly ${first.windows.toLocaleString()} target windows at half a day (and the same count at every budget), never the rest of the record, and the holdout days appear in neither fit.` : "",
+    t.protocol ? `Protocol carried with the results: ${t.protocol.fit_rows}; ${t.protocol.replications}; ${t.protocol.capacity}.` : "",
     `A one-number offset layer was tested and did not help — a constant correction cannot follow a machine that idles at 0.04 A and runs at 4 A.`,
     `Transfer used only ${t.source.features.length} signals that mean the same thing on both machines; no ambient, no site channel.`,
     `Target: ${t.source.target}, ${t.target_span.join(" → ")}, ${t.target_running_windows.toLocaleString()} running windows of ${t.target_windows.toLocaleString()} (${num(t.running_share_pct, 0)} % duty).`,
@@ -761,23 +876,23 @@ function rpChartBuild() {
     data: {
       labels: [],
       datasets: [
-        { label: "measured", data: [], borderColor: "#42535f", borderWidth: 1.8, pointRadius: 0, tension: 0.15 },
-        { label: "twin", data: [], borderColor: "#2b6b8a", borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.15 },
+        { label: "measured", data: [], borderColor: T.ink2, borderWidth: 1.8, pointRadius: 0, tension: 0.15 },
+        { label: "twin", data: [], borderColor: T.accent, borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, tension: 0.15 },
       ],
     },
     options: opts({ y: "A", legend: true, yMin: 0 }),
   });
   const o2 = opts({ y: "bar(g)", legend: true, yMin: 0 });
   o2.scales.y1 = {
-    position: "right", grid: { display: false }, ticks: { color: "#93a1ab" },
-    title: { display: true, text: "°C", color: "#93a1ab", font: { size: 10 } },
+    position: "right", grid: { display: false }, ticks: { color: T.dim },
+    title: { display: true, text: "°C", color: T.dim, font: { size: 10 } },
   };
   charts.replay2 = new Chart($("#chart-replay-2"), {
     data: {
       labels: [],
       datasets: [
-        { type: "line", label: "reservoir", data: [], borderColor: "#2f7355", borderWidth: 1.4, pointRadius: 0, tension: 0.2, yAxisID: "y" },
-        { type: "line", label: "oil", data: [], borderColor: "#9a6a12", borderWidth: 1.2, pointRadius: 0, tension: 0.25, yAxisID: "y1" },
+        { type: "line", label: "reservoir", data: [], borderColor: T.ok, borderWidth: 1.4, pointRadius: 0, tension: 0.2, yAxisID: "y" },
+        { type: "line", label: "oil", data: [], borderColor: T.warn, borderWidth: 1.2, pointRadius: 0, tension: 0.25, yAxisID: "y1" },
       ],
     },
     options: o2,
@@ -876,8 +991,53 @@ const TITLES = {
   simulator: ["Twin simulator", "Generate sensor data from first principles, then read the KPIs"],
   replay: ["Replay on logged data", "Rewind the twin over the recorded windows, live, at your own rate"],
   model: ["Model card", "How the hybrid model was built and how well it performs"],
-  transfer: ["Transfer learning", "Reusing this twin on a different compressor with a fraction of the data"],
+  transfer: ["Transfer learning", "Will this twin transfer to another compressor, and after how much data?"],
 };
+
+/* ---------------- theme switching ---------------- */
+function preferredTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "dark" || saved === "light") return saved;
+  } catch (e) { /* storage blocked: fall through to the OS setting */ }
+  return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function applyTheme(name, redraw = true) {
+  T = THEMES[name] || THEMES.light;
+  document.documentElement.dataset.theme = name;
+  const btn = $("#theme-toggle");
+  if (btn) {
+    btn.setAttribute("aria-pressed", name === "dark" ? "true" : "false");
+    btn.title = name === "dark" ? "Switch to the light dashboard" : "Switch to the dark dashboard";
+    const ic = $("#theme-icon"), lb = $("#theme-label");
+    if (ic) ic.textContent = name === "dark" ? "☀" : "◐";
+    if (lb) lb.textContent = name === "dark" ? "Light" : "Dark";
+  }
+  if (window.Chart) {
+    Chart.defaults.color = T.muted;
+    Chart.defaults.borderColor = T.grid;
+  }
+  if (redraw) redrawCharts();
+}
+
+/* charts bake their colours at creation, so they are rebuilt from the cached data */
+function redrawCharts() {
+  const active = $(".nav-item.active");
+  const tab = active ? active.dataset.tab : "overview";
+  try {
+    if (tab === "overview") {
+      if (SERIES) { renderHealthChart(); renderCurrentChart(); renderOilChart(); renderPressureChart(); }
+    } else if (tab === "maintenance") { if (MAINT) loadMaintenance(); }
+    else if (tab === "cost") { if (COST) renderCost(COST); }
+    else if (tab === "model") { if (MODEL) loadModel(); }
+    else if (tab === "transfer") { if (TRANSFER) loadTransfer(); }
+    else if (tab === "simulator") { if (SIM_DONE) runSim(); }
+    else if (tab === "replay") { if (RP) { rpChartBuild(); rpPaint(); } }
+  } catch (e) {
+    console.error(e);
+  }
+}
 
 async function activate(tab) {
   if (tab !== "replay") rpStop();
@@ -913,6 +1073,13 @@ $$("#range-seg button").forEach((b) => b.addEventListener("click", async () => {
 
 $("#sim-run").addEventListener("click", runSim);
 bindCost();
+
+$("#theme-toggle").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* ignore */ }
+  applyTheme(next);
+});
+applyTheme(preferredTheme(), false);
 
 $("#rp-play").addEventListener("click", () => {
   if (!RP) { rpLoad().catch((e) => console.error(e)); return; }

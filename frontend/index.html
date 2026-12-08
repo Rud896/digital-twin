@@ -34,10 +34,10 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
 
     <nav class="nav">
       <button class="nav-item active" data-tab="overview"><span>▤</span>Overview</button>
+      <button class="nav-item" data-tab="replay"><span>⏚</span>Replay</button>
       <button class="nav-item" data-tab="maintenance"><span>⛭</span>Maintenance</button>
       <button class="nav-item" data-tab="cost"><span>$</span>Energy &amp; cost</button>
       <button class="nav-item" data-tab="simulator"><span>▶</span>Simulator</button>
-      <button class="nav-item" data-tab="replay"><span>⏚</span>Replay</button>
       <button class="nav-item" data-tab="model"><span>ƒ</span>Model card</button>
       <button class="nav-item" data-tab="transfer"><span>⇄</span>Transfer</button>
     </nav>
@@ -66,6 +66,8 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
         <div class="subtitle" id="page-sub">Physics + machine-learning twin · live state</div>
       </div>
       <div class="topbar-right">
+        <button class="btn icon-btn" id="theme-toggle" type="button" aria-pressed="false"
+                title="Switch between the light and dark dashboard"><span id="theme-icon">◐</span><span id="theme-label">Dark</span></button>
         <div class="sync" id="sync-time">connecting…</div>
         <div class="pill" id="status-pill">—</div>
         <a class="btn primary" href="/api/export.xlsx" download title="Every 5-minute window: measured, physics, twin, residual and health">Download Excel</a>
@@ -532,6 +534,13 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
 
     <!-- ================= TRANSFER ================= -->
     <section class="tab" id="tab-transfer">
+      <div class="card decision-card">
+        <div class="card-head"><h3>Transfer or train from scratch?</h3><span class="hint" id="tr-power">—</span></div>
+        <p class="decision-line" id="tr-decision">—</p>
+        <div class="decision-grid" id="tr-decision-grid"></div>
+        <div class="legend-note" id="tr-test"></div>
+      </div>
+
       <div class="card">
         <div class="card-head"><h3>Can this twin be reused on another compressor?</h3>
           <span class="hint" id="tr-source">—</span></div>
@@ -546,8 +555,20 @@ python -m uvicorn app:app --host 0.0.0.0 --port 3001</pre>
         <div class="card-head"><h3>Error against the amount of target data</h3>
           <span class="hint">lower is better · motor current</span></div>
         <div class="chart-wrap h260" style="height:260px"><canvas id="chart-transfer"></canvas></div>
-        <div class="legend-note">Dashed lines are fixed reference points: the physics model alone, and the
-          MetroPT-3 model applied with no target data at all (zero-shot).</div>
+        <div class="legend-note">Solid lines are the mean over the replications and the whiskers are one
+          standard deviation across them. The two reference points — the physics model alone and the
+          MetroPT-3 model applied with no target data (zero-shot) — sit above this range (1.45 and 1.20 A)
+          and are given in the tiles above.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>Replication and paired tests</h3><span class="hint" id="tr-rep">—</span></div>
+        <table class="table" id="tr-stats">
+          <thead><tr><th>Target data</th><th>Scratch, running</th><th>Transfer, running</th>
+            <th>Difference</th><th>95 % CI</th><th>p</th><th>Transfer wins</th><th>Verdict</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="legend-note" id="tr-stats-note"></div>
       </div>
 
       <div class="grid-2">

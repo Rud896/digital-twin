@@ -361,43 +361,89 @@ study does not do that; `models/transfer.json → protocol` records both rules a
 point carries `train_windows_both_arms`, the shared row count (`backend/transfer.py`
 re-checks it).
 
-| Target data | From scratch | Twin + fine-tune | Scratch MAE, running only | Transfer MAE, running only |
+### Replication, and why one run was not enough
+
+One run of this study cannot separate a real effect from the scatter of drawing k days out
+of a machine that idles for weeks at a time. Every configuration is therefore repeated over
+**15 paired replications** — three day-interleaved folds (each third of the calendar days is
+held out once) crossed with five data-draw and model seeds — and every number below is the
+mean over those 15 runs. Each budget is tested with a two-sided **paired t-test** on the
+per-run difference (scratch − transfer, so a positive difference favours transfer), with a
+**Wilcoxon signed-rank** check on the same pairs, a **95 % confidence interval** on the mean
+difference, **Cohen's d_z** as the effect size, and the **minimum detectable difference at
+80 % power**, so a null result can be told apart from an underpowered one.
+`models/transfer.json → stats` and `stats_summary` carry all of it, and the dashboard's
+Transfer tab shows the same table.
+
+The primary metric is MAE on **running windows**. The overall MAE is reported as a secondary
+number, because 82 % of the holdout is stopped or idle-but-powered and an overall score is
+therefore mostly a score on flat near-zero windows.
+
+| Target data | Scratch, all windows | Transfer, all windows | Scratch, running | Transfer, running |
 |---|---|---|---|---|
-| 0 (zero-shot) | — | 0.958 A | — | 1.225 A |
-| 0.5 day | 0.284 A | 0.311 A | **0.238 A** | 0.242 A |
-| 1 day | 0.246 A | 0.295 A | 0.177 A | 0.175 A |
-| 2 days | 0.229 A | 0.238 A | 0.162 A | 0.160 A |
-| 3 days | 0.209 A | 0.219 A | **0.136 A** | 0.140 A |
-| 7 days | 0.204 A | 0.201 A | 0.136 A | **0.123 A** |
-| 14 days | 0.178 A | 0.174 A | 0.111 A | **0.107 A** |
+| 0 (zero-shot) | — | 0.935 A | — | 1.201 A |
+| 0.5 day | 0.307 ± 0.026 | 0.321 ± 0.021 | 0.340 ± 0.074 | **0.299 ± 0.056** |
+| 1 day | 0.267 ± 0.013 | 0.279 ± 0.016 | 0.265 ± 0.059 | **0.239 ± 0.033** |
+| 2 days | 0.234 ± 0.010 | 0.238 ± 0.012 | 0.219 ± 0.043 | **0.200 ± 0.025** |
+| 3 days | 0.224 ± 0.005 | 0.221 ± 0.009 | 0.201 ± 0.037 | **0.184 ± 0.027** |
+| 7 days | 0.197 ± 0.007 | 0.193 ± 0.006 | 0.149 ± 0.026 | 0.145 ± 0.025 |
+| 14 days | 0.175 ± 0.005 | 0.173 ± 0.006 | 0.121 ± 0.017 | 0.128 ± 0.030 |
 
-Reference points: physics only scores 1.019 A overall (1.482 A on running windows), and
-zero-shot transfer improves on that by 6 % overall and 17 % on running windows.
+Mean ± 1 s.d. over the 15 paired replications. Physics only scores 0.994 A overall and
+1.449 A on running windows, so zero-shot transfer improves on it by 6 % overall and 17 % on
+running windows before any target data is used.
 
-**The honest conclusion is that transfer does not shorten commissioning.** With equal capacity
-the transferred twin is not better during the first days: at half a day it is level on running
-windows (0.242 A against 0.238 A) and worse overall (0.311 A against 0.284 A), and at three
-days it is behind (0.140 A against 0.136 A). It begins to pay once there is about a week of
-target data — 0.123 A against 0.136 A on running windows at seven days, 10 % lower — and
-keeps a small edge at two weeks (0.107 A against 0.111 A). The gain is modest and only the
-seven-day difference is comfortably outside the run-to-run scatter of the boosting model.
+| Target data | Difference, running | 95 % CI | p | d_z | Transfer wins | Verdict |
+|---|---|---|---|---|---|---|
+| 0.5 day | +0.040 A (12 %) | +0.009 … +0.072 | 0.015 | 0.71 | 10 / 15 | transfer better |
+| 1 day | +0.025 A (10 %) | +0.001 … +0.050 | 0.041 | 0.58 | 11 / 15 | transfer better (Wilcoxon 0.073) |
+| 2 days | +0.020 A (9 %) | +0.003 … +0.037 | 0.027 | 0.64 | 11 / 15 | transfer better |
+| 3 days | +0.017 A (8 %) | +0.007 … +0.026 | 0.002 | 0.97 | 14 / 15 | transfer better |
+| 7 days | +0.005 A (3 %) | −0.003 … +0.013 | 0.23 | 0.32 | 10 / 15 | no difference |
+| 14 days | −0.008 A (−6 %) | −0.019 … +0.004 | 0.17 | −0.37 | 8 / 15 | no difference |
 
-**Why the overall error is a poor guide here, and why the source twin starts biased.** The
-MetroPT-2 holdout is mostly idle: only 18.2 % of its windows are running, 56.1 % are stopped
-and 25.7 % are idle-but-powered, with a mean current of 1.45 A (3.44 A running, 0.11 A
-stopped). An overall MAE is therefore mostly a score on flat near-zero windows, which is why
-the table reports the running-window column. The transferred twin also carries a bias from
-the source machine on this target: applied with no target data it averages −0.95 A overall and
-−1.22 A on running windows, predicting 2.22 A where the machine draws 3.44 A. That bias is
-not a scale error — an affine remap fitted on the holdout itself still only reaches 1.11 A —
-so the fine-tune layer has to spend part of its capacity undoing it, and with only hours of
-target data (most of them idle) it cannot do so reliably. This is the mechanism behind the
-first-days result above.
+**What the replication says.** The transferred twin is significantly more accurate on running
+windows at every budget below a week — 12 % at half a day, 10 % at one day, 9 % at two days
+and 8 % at three — and the two arms are indistinguishable from a week onwards. At seven days
+the design could have detected a 0.011 A difference (7 %) at 80 % power, and the observed
+difference is 0.005 A, so that null is a real absence of effect rather than a shortage of
+runs. At fourteen days the detectable difference is 0.016 A (13 %), so the nominal 2 % edge
+for scratch there is not evidence of anything.
 
-A previous release of this study gave the fine-tune layer a smaller model (250 trees, depth 4,
-L2 0.5) and reported 0.197 A at half a day, which read as a large early transfer gain. That
-number measured the smaller adapter, not the transfer; with capacity matched it does not
-reproduce, and the curve above supersedes it.
+This **reverses the conclusion of the previous single run**, which reported no early gain and
+a crossover at one week. That run used one seed and one held-out third of the record, and its
+half-day scratch score (0.238 A) sat at the low tail of the distribution the replications now
+measure (0.340 ± 0.074 A). The "crossover" was scatter, not a property of transfer, and the
+8–12 % early gain is the more reliable estimate.
+
+In data terms the gain is real but modest: the accuracy of half a day of transfer is what
+0.77 day of scratch training gives, two days of transfer is worth 3.1 days of scratch, and
+three days is worth 4.3 — a 35–40 % reduction in commissioning data for the same
+running-window accuracy, not the order of magnitude the usual pitch for transfer learning
+suggests.
+
+**Which error you are buying decides the answer.** On the overall record — 56.8 % stopped,
+25.2 % idle-but-powered, 18.0 % running — the scratch twin is significantly better at one and
+two days (p = 0.010 and 0.025) and transfer is better at seven (p = 0.022). An overall MAE is
+dominated by flat near-zero windows, where the source twin's bias and a fine-tune layer
+fitted on mostly idle rows are both liabilities. So transfer learning gives an accurate twin
+of a **working** machine from hours of data; it does not give a more accurate twin of an
+**idle** machine. A deployment judged on running-window accuracy should transfer; one judged
+on whole-record error should log a few days and train from scratch.
+
+**Why the source twin starts biased.** The transferred twin carries a bias from the source
+machine on this target: applied with no target data it averages −0.93 A overall and −1.19 A
+on running windows, predicting 2.24 A where the machine draws 3.43 A. That bias is not a
+scale error — an affine remap fitted on the holdout itself still only reaches about 1.1 A —
+so the fine-tune layer has to spend part of its capacity undoing it. With hours of target
+data it can do that well enough to beat the scratch model on running windows (the transfer
+layer starts from a model that already knows the machine class), but not well enough to beat
+it on the idle-dominated overall score.
+
+A previous release of this study gave the fine-tune layer a smaller model (250 trees, depth
+4, L2 0.5) and reported 0.197 A at half a day. That number measured the smaller adapter, not
+the transfer: with capacity matched the early gain is 0.040 A (12 %), not 0.102 A. The table
+above supersedes both.
 
 Things that did **not** work, recorded because they are the usual failure modes:
 
@@ -406,8 +452,10 @@ Things that did **not** work, recorded because they are the usual failure modes:
   scale and offset fitted on idle days cannot represent it.
 * A one-number offset layer also failed for the same reason (1.13 A): a constant cannot
   follow a bimodal machine.
-* An unequal comparison: giving the fine-tune layer a smaller model than the from-scratch arm
-  made transfer look useful at half a day. It was a capacity difference, not a transfer gain.
+* An unequal and unreplicated comparison: the fine-tune layer was given a smaller model than
+  the from-scratch arm, and a single seed, which made transfer look better than it is (0.197 A
+  at half a day). At equal capacity the honest gain is 0.040 A (12 %), and one seed cannot
+  support a conclusion at all — the half-day scratch score moves by ±0.074 A between draws.
 * A chronological 70/30 split made the whole study look catastrophic — the early months are
   nearly all idle and the later ones are not, so it measured regime extrapolation, not data
   efficiency. Days are interleaved instead.
@@ -475,10 +523,15 @@ explicitly instead, which is fast and correct.
 The dashboard follows high-performance-HMI conventions rather than a dark "dashboard template"
 look: a neutral light canvas, flat white surfaces separated by hairline rules, one steel-blue
 accent, and colour reserved for state (green healthy, amber watch, red alarm) instead of used
-decoratively. The Replay tab carries the one drawn view: a labelled air-production-unit
-schematic whose readings are the dataset's own channels rather than decoration. Numbers are tabular so live values do not shift width, and every card is either a
-KPI row, one dominant chart or a short table — the pattern used by Siemens Insights Hub asset
-pages, AWS IoT TwinMaker panels and the Equinor dashboard guidelines.
+decoratively. A dark theme with the same structure is available from the top bar (it follows
+the operating system on first visit and then remembers the choice in `localStorage`), so the
+dashboard can sit on a plant-room screen; both palettes are defined as CSS variables and the
+charts read the same palette from `app.js`. The Replay tab sits directly after Overview and
+carries the one drawn view: a labelled air-production-unit schematic whose readings are the
+dataset's own channels rather than decoration. Numbers are tabular so live values do not shift
+width, and every card is either a KPI row, one dominant chart or a short table — the pattern
+used by Siemens Insights Hub asset pages, AWS IoT TwinMaker panels and the Equinor dashboard
+guidelines.
 
 ## Limitations
 
