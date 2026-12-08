@@ -14,32 +14,51 @@ The twin does four things:
 4. **Reconciles ideal and real behaviour** with a physics + ML hybrid model.
 
 ```
-streamlit_app.py          the public dashboard (deployed on Render)
-backend/physics.py        first-principles reciprocating compressor model
-backend/cost.py           energy / maintenance cost model
-backend/maintenance.py    health -> intervention date, RUL, work-order content
-data/health_timeseries.csv  50,782 five-minute windows the dashboard reads
-models/metrics.json       calibration, hybrid accuracy, health components, provenance
-models/transfer.json      reuse study against the second compressor (MetroPT-2)
-Minor-Project-Report.pdf  the submitted report, served by the download tab
-Minor-Project-Report.docx  editable version of the same report
-requirements.txt          the four pinned packages (see Deployment)
-.python-version           Python 3.12.11, so the host builds the pinned stack
-.gitignore                keeps the local-only pipeline files out of git
+streamlit_app.py             the Streamlit dashboard (deployed on Render)
+backend/physics.py           first-principles reciprocating compressor model
+backend/cost.py              energy / maintenance cost model
+backend/maintenance.py       health -> intervention date, RUL, work-order content
+backend/simulate.py          load/unload duty-cycle simulator, scenario compare
+backend/app.py               FastAPI service behind the browser dashboard
+backend/train.py             trains twin.joblib against the measured windows
+backend/transfer.py          reuse study against the second compressor (MetroPT-2)
+backend/data_prep.py         raw MetroPT log -> five-minute window tables
+backend/export_static.py     inlines the dashboard into one self-contained page
+frontend/                    browser dashboard (index.html, app.js, engine.js, CSS)
+frontend/vendor/             Chart.js, vendored so charts work offline
+data/health_timeseries.csv   50,782 five-minute windows the dashboard reads
+data/windows_5min.csv        the full window table, 50,782 x 26 columns
+data/metropt2_windows.csv    the second machine's windows, for the transfer study
+data/failures.csv            the four operator-reported air-leak events
+data/provenance.json         where every row came from
+models/twin.joblib           the trained hybrid model (3.0 MB)
+models/transfer_source.joblib  model trained on MetroPT-3 for the transfer study
+models/metrics.json          calibration, hybrid accuracy, health components, provenance
+models/transfer.json         reuse study against the second compressor
+site/index.html              the exported dashboard the static host publishes
+TwinAPU-portable.html        the same page, for opening offline from disk
+TwinAPU-technical-explanation.pdf  the technical note
+scripts/                     data fetch, training, sweeps, figures, deck, report builds
+artifacts/                   sweep results, report figures, deck renders
+Minor-Project-Report.pdf     the submitted report, served by the download tab
+Minor-Project-Report.docx    editable version of the same report
+GROUP_5_revised.pptx         the review deck
+requirements.txt             the four pinned packages (see Deployment)
+requirements-dev.txt         extra packages to rebuild figures, deck and PDF
+.python-version              Python 3.12.11, so the host builds the pinned stack
+.gitignore                   keeps the virtualenv and the raw logs out of git
 ```
 
-The pipeline that produces those artifacts — `backend/data_prep.py`,
-`train.py`, `transfer.py`, `simulate.py`, `app.py`, the `scripts/` folder, the
-`frontend/` dashboard and the trained `joblib` models — is not tracked here; it
-lives in the development working copy and is described in the report's appendix
-(see *What is in this repository* below).
+The only input not in the repository is the raw MetroPT log (~209 MB): `scripts/fetch_data.sh`
+restores it into `rawdata/` when a table has to be rebuilt. Every table, model, figure and
+report file above is committed, so a clone reproduces the published numbers as it stands.
 
 ## Run it
 
-> **Local working copy only.** These steps need `scripts/fetch_data.sh`, `backend/data_prep.py`,
-> `train.py` and `backend/app.py`, none of which are tracked here, and the page they serve is
-> the vanilla-JS dashboard in `frontend/` — not the published Streamlit view. To run what this
-> repository actually contains, see [Deployment](#deployment).
+> **Needs the raw log.** These steps run from a clone once `scripts/fetch_data.sh` has pulled
+> the MetroPT archive into `rawdata/`. The page they serve is the browser dashboard in
+> `frontend/`, which is what <https://twinapu-dashboard.onrender.com> publishes; the Streamlit
+> view is described in [Deployment](#deployment).
 
 ```bash
 bash scripts/fetch_data.sh          # ~209 MB from UCI
@@ -89,9 +108,9 @@ Output: `TwinAPU-technical-explanation.pdf`, with a table of contents and PDF bo
 
 ## Portable single file — any device, no install
 
-> **Local working copy only.** `backend/export_static.py` and the `TwinAPU-portable.html` it
-> writes are not tracked in this repository. The page that is published from here is the
-> Streamlit app in [Deployment](#deployment).
+> `backend/export_static.py` is tracked, and so are the two files it writes. Running it
+> regenerates `TwinAPU-portable.html` and `site/index.html`, so the static deployment picks up
+> any change to `frontend/` on the next push — see [Deployment](#deployment).
 
 `backend/export_static.py` inlines the dashboard, Chart.js, the trained data and a
 JavaScript port of the physics / cost / simulator models into one file:
@@ -176,9 +195,10 @@ year, per 1 000 m³, energy, CO₂, the leakage share and sensitivities (1 bar o
 
 ## API
 
-> **Local working copy only.** These routes belong to `backend/app.py` (FastAPI) and its
-> static frontend, neither of which is tracked in this repository; the published site is the
-> Streamlit page and exposes no HTTP API. See [Deployment](#deployment).
+> These routes are served by `backend/app.py` (FastAPI) from a clone. The static deployment
+> has no server: `backend/export_static.py` bundles one response per route and `static-api.js`
+> answers the same paths in the browser, with `/api/cost` and `/api/simulate` computed by
+> `engine.js`. See [Deployment](#deployment).
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -248,10 +268,9 @@ it is the clearest example of a sensor the physics model cannot see but the resi
 
 ## How tuning moves the result
 
-> **Local working copy only.** `scripts/sweep.py`, `scripts/plot_sweeps.py` and the
-> `artifacts/analysis/` figures they write are not tracked in this repository. The tables
-> below record what those runs measured in the working copy; see [Deployment](#deployment)
-> for what runs from a clone.
+> `scripts/sweep.py`, `scripts/plot_sweeps.py` and the `artifacts/analysis/` figures they
+> write are all tracked, so a clone can rerun the sweeps (each retrains the model ~90 times);
+> the tables below record what those runs measured.
 
 `scripts/sweep.py` retrains the model ~90 times, changing one setting at a time, and scores
 every variant on the same held-out months. `scripts/plot_sweeps.py` renders the figures from
@@ -421,17 +440,22 @@ contents, list of figures and list of tables.
 
 ## What is in this repository
 
-This is the deployment subset: `streamlit_app.py`, the three backend modules it imports
-(`physics.py`, `cost.py`, `maintenance.py`), the five-minute window table
-(`data/health_timeseries.csv`), the two results files (`models/metrics.json`,
-`models/transfer.json`), the report, and the three files the host needs to build it
-(`requirements.txt`, `.python-version`, `.gitignore`). The 1.5-million-row raw log, the second machine's
-table, the trained `joblib` models and the build scripts stay out of the repository; the
-pieces of the pipeline that produce these artifacts are described in the report's appendix.
+The whole working copy is tracked: the Streamlit app and the FastAPI service with the modules
+behind it (`physics.py`, `cost.py`, `maintenance.py`, `simulate.py`, `transfer.py`, `train.py`,
+`data_prep.py`, `export_static.py`), the browser dashboard in `frontend/` with its vendored
+Chart.js, both window tables plus the second machine's, the trained `joblib` models and their
+result files, the build scripts in `scripts/`, the exported single-file dashboard
+(`TwinAPU-portable.html`, published as `site/index.html`), the deck, the technical note and the
+report. Only the 1.5-million-row raw log is left out, because `scripts/fetch_data.sh` restores
+it; nothing else has to be rebuilt to reproduce a number in the report.
 
-## Live dashboard (Streamlit)
+## Live dashboards
 
-`streamlit_app.py` is the public web view: health index with the reported failures marked,
+Two views are published from this repository. The browser dashboard —
+<https://twinapu-dashboard.onrender.com> — is the `frontend/` interface, the same page the
+local FastAPI server renders; it is a static file, so it needs no Python and does not sleep.
+
+`streamlit_app.py` is the second view: health index with the reported failures marked,
 measured versus twin versus physics-only traces, the maintenance projection, the interactive
 cost calculator and the transfer study. It reads the same `models/*.json` and `data/*.csv` as
 the report, so the numbers on the page are the numbers in the report.
@@ -442,20 +466,31 @@ streamlit run streamlit_app.py
 
 ## Deployment
 
-The dashboard is published from this repository at
-**<https://twinapu-digital-twin.onrender.com>** — a free Render web service
-(`srv-dcbdc549v7es738dt1l0`, Singapore, 0.1 CPU / 512 MB).
+Both views are published from this repository on Render's free plan, and both redeploy on
+every push to `main`:
 
-| Setting | Value |
+| View | URL | Service |
+|---|---|---|
+| Browser dashboard (`frontend/`, the layout of the local FastAPI site) | <https://twinapu-dashboard.onrender.com> | static site `srv-dcbvjcd9fdbs73d38o70` |
+| Streamlit report view | <https://twinapu-digital-twin.onrender.com> | web service `srv-dcbdc549v7es738dt1l0`, Singapore, 0.1 CPU / 512 MB |
+
+The static site has no build step; it publishes `site/` exactly as committed, so
+`site/index.html` is the page that loads. That file is generated, not hand-written:
+`python backend/export_static.py` inlines the markup, the CSS, Chart.js, `engine.js` and a JSON
+bundle of every `/api/*` response into one document, and writes the same bytes to
+`TwinAPU-portable.html`. The browser therefore sees the dashboard the local
+`uvicorn backend.app:app` server serves, with the cost and simulator endpoints evaluated in
+JavaScript instead of Python. A change to `frontend/` reaches the site once the export is
+rerun and pushed.
+
+The Streamlit view is a separate service:
+
+| Streamlit setting | Value |
 |---|---|
 | Runtime | Python (`python`) |
 | Build command | `pip install -r requirements.txt` |
 | Start command | `streamlit run streamlit_app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless true --browser.gatherUsageStats false` |
 | Auto-deploy | every push to `main` |
-
-The published page is `streamlit_app.py`. The FastAPI service and the vanilla-JS dashboard in
-`frontend/` are a separate interface kept in the development working copy — their layout is
-not the Streamlit one, and they are not hosted here.
 
 Three things make the published page look like a local `streamlit run`:
 
@@ -465,9 +500,8 @@ Three things make the published page look like a local `streamlit run`:
   rather than `>=`.
 * **`.python-version` = `3.12.11`.** Render's default interpreter is 3.14, which has no
   `pandas 2.2.3` wheel; the file pins a version the pinned stack supports.
-* **Only the deployment subset is tracked.** `data/health_timeseries.csv`,
-  `models/metrics.json`, `models/transfer.json` and the two report files are everything the
-  page reads — see *What is in this repository* above.
+* **The pins only bind the Streamlit service.** The static site is plain HTML, so it is
+  unaffected by them; the committed files are listed in *What is in this repository* above.
 
 The service is on the free plan, so it sleeps after ~15 minutes idle and the first request
 afterwards takes 30–50 s to wake. `/_stcore/health` answers `ok` once it is awake.
