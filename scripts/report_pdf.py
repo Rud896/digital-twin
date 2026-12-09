@@ -44,14 +44,14 @@ pdfmetrics.registerFont(TTFont("Serif-BoldItalic", str(FONTS / "DejaVuSerif-Bold
 pdfmetrics.registerFontFamily("Serif", normal="Serif", bold="Serif-Bold",
                               italic="Serif-Italic", boldItalic="Serif-BoldItalic")
 
-INK = colors.HexColor("#1F3B4D")
-GREY = colors.HexColor("#444444")
-RULE = colors.HexColor("#9FB6C4")
-HEAD_FILL = colors.HexColor("#EAF1F5")
+INK = colors.HexColor("#000000")
+GREY = colors.HexColor("#2B2B2B")
+RULE = colors.HexColor("#8C8C8C")
+HEAD_FILL = colors.HexColor("#EFEFEF")
 
 TEXT_W = 160 * mm
-BODY = ParagraphStyle("Body", fontName="Serif", fontSize=11.5, leading=16.4,
-                      alignment=TA_JUSTIFY, spaceAfter=4, textColor=colors.black,
+BODY = ParagraphStyle("Body", fontName="Serif", fontSize=11.5, leading=16.2,
+                      alignment=TA_JUSTIFY, spaceAfter=4.0, textColor=colors.black,
                       allowWidows=0, allowOrphans=0)
 BODY_FIRST = ParagraphStyle("BodyFirst", parent=BODY)
 BULLET = ParagraphStyle("Bullet", parent=BODY, leftIndent=14, firstLineIndent=-14,
@@ -59,22 +59,22 @@ BULLET = ParagraphStyle("Bullet", parent=BODY, leftIndent=14, firstLineIndent=-1
 CHAPTER_LABEL = ParagraphStyle("ChapterLabel", fontName="Serif-Bold", fontSize=13,
                                alignment=TA_CENTER, textColor=INK, spaceAfter=2)
 CHAPTER_TITLE = ParagraphStyle("ChapterTitle", fontName="Serif-Bold", fontSize=17,
-                               alignment=TA_CENTER, textColor=INK, spaceAfter=16, leading=22)
+                               alignment=TA_CENTER, textColor=INK, spaceAfter=14, leading=22)
 SECTION = ParagraphStyle("Section", fontName="Serif-Bold", fontSize=12.5, textColor=INK,
-                         spaceBefore=12, spaceAfter=4, leading=17)
+                         spaceBefore=14, spaceAfter=5, leading=17)
 CAPTION = ParagraphStyle("Caption", fontName="Serif-Italic", fontSize=9.5, leading=13,
-                         alignment=TA_CENTER, textColor=GREY, spaceBefore=4, spaceAfter=12)
+                         alignment=TA_CENTER, textColor=GREY, spaceBefore=5, spaceAfter=10)
 TAB_CAPTION = ParagraphStyle("TabCaption", fontName="Serif-Bold", fontSize=9.5, leading=13,
-                             textColor=GREY, spaceBefore=10, spaceAfter=4)
+                             textColor=GREY, spaceBefore=12, spaceAfter=5)
 CELL = ParagraphStyle("Cell", fontName="Serif", fontSize=8.6, leading=11.4)
 CELL_HEAD = ParagraphStyle("CellHead", parent=CELL, fontName="Serif-Bold")
 EQ = ParagraphStyle("Eq", fontName="Serif-Italic", fontSize=11.5, leading=16, alignment=TA_CENTER)
 EQ_NUM = ParagraphStyle("EqNum", fontName="Serif", fontSize=11, leading=16,
                         alignment=2, rightIndent=0)
 FRONT_HEAD = ParagraphStyle("FrontHead", fontName="Serif-Bold", fontSize=14, alignment=TA_CENTER,
-                            textColor=INK, spaceAfter=14)
-BIB = ParagraphStyle("Bib", parent=BODY, fontSize=10, leading=12.8, leftIndent=22,
-                     firstLineIndent=-22, spaceAfter=3.5)
+                            textColor=INK, spaceAfter=16)
+BIB = ParagraphStyle("Bib", parent=BODY, fontSize=10, leading=12.0, leftIndent=22,
+                     firstLineIndent=-22, spaceAfter=2.6)
 CENTER = ParagraphStyle("Center", parent=BODY, alignment=TA_CENTER, spaceAfter=4)
 
 TOKEN = re.compile(r"(_\{[^}]*\}|\^\{[^}]*\})")
@@ -290,7 +290,9 @@ def section(text):
     par = Paragraph(rl(text), SECTION)
     par.style = SECTION.clone("Section")
     par.style.name = "Section"
-    return [par]
+    # a heading within four lines of the page foot starts the next page instead, so a
+    # subsection never leaves a nearly empty page behind it
+    return [CondPageBreak(78), par]
 
 
 # --------------------------------------------------------------------------- story

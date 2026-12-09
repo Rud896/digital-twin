@@ -31,8 +31,8 @@ FIG = ROOT / "artifacts" / "report"
 LOGO = ROOT / "assets" / "mnit-logo.png"
 OUT = ROOT / "Minor-Project-Report.docx"
 
-INK = RGBColor(0x1F, 0x3B, 0x4D)
-GREY = RGBColor(0x44, 0x44, 0x44)
+INK = RGBColor(0x00, 0x00, 0x00)
+GREY = RGBColor(0x2B, 0x2B, 0x2B)
 TOKEN = re.compile(r"(_\{[^}]*\}|\^\{[^}]*\})")
 
 
@@ -106,7 +106,7 @@ def page_number_footer(section, fmt="decimal", start=None):
 
 def body(doc, text, size=12, first=False, space_after=6):
     par = doc.add_paragraph()
-    par.paragraph_format.line_spacing = 1.5
+    par.paragraph_format.line_spacing = 1.32
     par.paragraph_format.space_after = Pt(space_after)
     par.paragraph_format.space_before = Pt(0)
     par.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
@@ -117,8 +117,8 @@ def body(doc, text, size=12, first=False, space_after=6):
 def chapter(doc, label, title):
     par = doc.add_paragraph()
     par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_before = Pt(12)
-    par.paragraph_format.space_after = Pt(2)
+    par.paragraph_format.space_before = Pt(13)
+    par.paragraph_format.space_after = Pt(4)
     add_runs(par, label.upper(), size=13, bold=True, color=INK)
     head = doc.add_paragraph(style="Heading 1")
     head.alignment = WD_ALIGN_PARAGRAPH.CENTER

@@ -23,11 +23,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "artifacts" / "report"
 OUT.mkdir(parents=True, exist_ok=True)
 
-INK = "#1F3B4D"
-BLUE = "#1581AF"
-MID = "#5A8CA8"
-PALE = "#B9D3E0"
-GRID = "#D5DEE4"
+INK = "#000000"
+BLUE = "#3D3D3D"
+MID = "#767676"
+PALE = "#DCDCDC"
+GRID = "#D4D4D4"
 plt.rcParams.update({
     "font.family": "serif",
     "font.serif": ["DejaVu Serif"],
