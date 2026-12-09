@@ -6,7 +6,10 @@ content slides and no cover, no closing slide and no reference list. Slide 1
 carries the title, the team, the supervisors and the date, so the audience is
 introduced without spending a page on it.
 
-  slide  1  title, team and the three headline numbers
+The ten content slides are these, counted from the cover:
+
+  cover     title, team, supervisors, crest and date (not counted)
+  slide  1  the twin in three numbers
   slide  2  the problem and the four objectives
   slide  3  the data and the windows
   slide  4  the twin architecture
@@ -16,6 +19,7 @@ introduced without spending a page on it.
   slide  8  energy and cost
   slide  9  transfer to a second compressor
   slide 10  conclusions, limits and next steps
+  then      references and a closing thank-you slide (not counted)
 
 The look comes from the group deck: the helpers in extend_deck.py supply the
 white panels, the thin accent rules and Times New Roman at 16 pt. The same pass
@@ -30,10 +34,12 @@ from __future__ import annotations
 import pathlib
 import sys
 
+from PIL import Image as PILImage
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN
 from pptx.oxml.ns import qn
-from pptx.util import Inches
+from pptx.util import Inches, Pt
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from extend_deck import (ACCENT, DARK, HEAD, MIN_PT, MUTED, band, bullets,  # noqa: E402
@@ -41,6 +47,7 @@ from extend_deck import (ACCENT, DARK, HEAD, MIN_PT, MUTED, band, bullets,  # no
                          table, tb)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+LOGO = ROOT / "assets" / "mnit-logo.png"
 BASE = ROOT / "GROUP_5_concise.pptx"        # theme, layouts and type only
 OUT = ROOT / "GROUP_5_presentation.pptx"
 DATE = "10-12-2026"
@@ -55,6 +62,15 @@ PLACE = "Department of Mechanical Engineering · MNIT Jaipur · " + DATE
 
 
 # --------------------------------------------------------------------------- helpers
+def ctb(slide, y, w, text, size=MIN_PT, bold=False, color=DARK, italic=False, h=0.34):
+    """A centred line of text at the given width."""
+    sh = tb(slide, (13.333 - w) / 2, y, w, h, text, size=size, bold=bold, color=color,
+            italic=italic)
+    for para in sh.text_frame.paragraphs:
+        para.alignment = PP_ALIGN.CENTER
+    return sh
+
+
 def drop_all(prs) -> None:
     """Remove every slide but keep the theme, the masters and the layouts."""
     lst = prs.slides._sldIdLst
@@ -63,8 +79,37 @@ def drop_all(prs) -> None:
         lst.remove(el)
 
 
-def slide_title(prs):
+def slide_cover(prs):
+    """The cover: title, degree statement, team, supervisors, crest, institute and date."""
     s = new_slide(prs, "Digital Twin of a Reciprocating Air Compressor",
+                  "A minor project report submitted in partial fulfilment of the requirements "
+                  "for the degree of Bachelor of Technology")
+    ctb(s, 1.42, 11.0, "by", size=MIN_PT, italic=True, color=DARK)
+    ctb(s, 1.72, 11.6,
+        "Gaurav Upadhyay · Rudraksh Pratap Singh · Adarsh Singh · Shanky Malewar",
+        size=MIN_PT, bold=True, color=HEAD)
+    ctb(s, 2.04, 11.0, "2023UME1923 · 2023UME1925 · 2023UME1913 · 2023UME1662",
+        size=MIN_PT, color=MUTED)
+    ctb(s, 2.52, 11.0, "Under the supervision of", size=MIN_PT, italic=True, color=DARK)
+    ctb(s, 2.80, 11.0,
+        "Dr. Preeti Gulia, Assistant Professor · Dr. Gunjan Soni, Assistant Professor",
+        size=MIN_PT, color=DARK)
+    ctb(s, 3.32, 11.0, "Department of Mechanical Engineering", size=MIN_PT, bold=True,
+        color=HEAD)
+    with PILImage.open(LOGO) as im:
+        w = 1.05
+        h = w * im.height / im.width
+    s.shapes.add_picture(str(LOGO), Inches((13.333 - w) / 2), Inches(3.80), Inches(w),
+                         Inches(h))
+    ctb(s, 5.12, 12.0, "MALAVIYA NATIONAL INSTITUTE OF TECHNOLOGY JAIPUR",
+        size=MIN_PT, bold=True, color=HEAD)
+    ctb(s, 5.42, 11.0, "(An Institute of National Importance)", size=MIN_PT, color=MUTED)
+    ctb(s, 5.92, 11.0, DATE, size=MIN_PT, bold=True, color=HEAD)
+    return s
+
+
+def slide_numbers(prs):
+    s = new_slide(prs, "The Twin in Three Numbers",
                   "Condition monitoring and energy assessment of a metro train air-production "
                   "unit, built on two open field records: MetroPT-3 (source) and MetroPT-2 "
                   "(transfer target).")
@@ -72,19 +117,24 @@ def slide_title(prs):
             ("0.054 A", "current MAE, held-out months"),
             ("0.986", "coefficient of determination"),
             ("11.6–14 d", "warning before the leak report")]):
-        stat(s, 0.55 + i * 4.14, 2.05, 3.95, big, small)
+        stat(s, 0.55 + i * 4.14, 1.90, 3.95, big, small)
 
-    panel(s, 0.55, 3.32, 12.23, 1.72, bar=False)
-    tb(s, 0.85, 3.44, 11.60, 0.32,
-       "Gaurav Upadhyay · Rudraksh Pratap Singh · Adarsh Singh · Shanky Malewar",
-       size=MIN_PT, bold=True, color=HEAD)
-    tb(s, 0.85, 3.78, 11.60, 0.30,
-       "2023UME1923 · 2023UME1925 · 2023UME1913 · 2023UME1662",
-       size=MIN_PT, color=MUTED)
-    tb(s, 0.85, 4.14, 11.60, 0.36, GUIDES, size=MIN_PT, color=DARK)
-    tb(s, 0.85, 4.56, 11.60, 0.36, PLACE, size=MIN_PT, color=MUTED)
+    panel(s, 0.55, 3.20, 5.95, 1.90)
+    tb(s, 0.80, 3.34, 5.45, 0.34, "What the twin is", size=MIN_PT, bold=True, color=HEAD)
+    rule(s, 0.80, 3.70, 5.45)
+    tb(s, 0.80, 3.82, 5.45, 1.18,
+       "A calibrated physical model of a single-stage reciprocating compressor, corrected by "
+       "a learned residual, served as a dashboard.", size=MIN_PT, color=DARK)
 
-    band(s, 0.55, 5.28, 12.23, 1.20,
+    panel(s, 6.83, 3.20, 5.95, 1.90)
+    tb(s, 7.08, 3.34, 5.45, 0.34, "What it is measured on", size=MIN_PT, bold=True,
+       color=HEAD)
+    rule(s, 7.08, 3.70, 5.45)
+    tb(s, 7.08, 3.82, 5.45, 1.18,
+       "Seven months of field data from one metro unit, and a second unrelated unit used only "
+       "to test the transfer.", size=MIN_PT, color=DARK)
+
+    band(s, 0.55, 5.36, 12.23, 1.10,
          "Ten minutes, ten slides: the problem, the data, the model, the results on the "
          "two machines.\n"
          "Ask for anything in the report — every number here is reproducible from the "
@@ -346,8 +396,70 @@ def slide_conclusions(prs):
     return s
 
 
-BUILDERS = [slide_title, slide_problem, slide_data, slide_architecture, slide_physics,
-            slide_accuracy, slide_health, slide_cost, slide_transfer, slide_conclusions]
+def slide_refs(prs):
+    s = new_slide(prs, "References",
+                  "Numbered in IEEE style; the bracket numbers match the citations in this deck.")
+    left = [
+        "[1] Y. Lu, Y. Li, G. Fu et al., “The physical information LSTM surrogate model for "
+        "establishing a digital twin model of reciprocating air compressors,” Appl. Soft Comput., "
+        "vol. 167, art. 112309, 2024.",
+        "[2] Q. Yang, H. Wang, C. Yang et al., “Research on surrogate models and optimization "
+        "algorithms of compressor characteristic based on digital twins,” J. Eng. Res., vol. 13, "
+        "no. 2, pp. 962–974, 2025.",
+        "[3] A. Serena and L. E. Bakken, “A compressor–system digital twin for performance "
+        "prediction under a wide range of flow and operating conditions,” Chem. Eng. Trans., "
+        "vol. 117, pp. 1033–1038, 2025.",
+        "[4] Y. Su and X. Chen, “Real-time simulation and abnormal condition recognition of series "
+        "compressor system based on digital twin,” Digit. Eng., vol. 7, art. 100059, 2025.",
+        "[5] A. Kumar, “Research overview and prospect in condition monitoring of compressors,” "
+        "Expert Syst. Appl., vol. 277, art. 127284, 2025.",
+        "[6] P. Hujare, Y. Sanap, P. Ingle et al., “Analysis of compressor performance using "
+        "data-driven machine learning techniques,” J. Eng. Appl. Sci., vol. 72, art. 170, 2025.",
+    ]
+    right = [
+        "[7] M. Sikibi, T. J. Kunene and L. Tartibu, “AI-driven cognitive digital twin for "
+        "optimizing energy efficiency in industrial air compressors,” Technologies, vol. 13, "
+        "no. 11, art. 519, 2025.",
+        "[8] D. Hou, Z. Yang and X. Wang, “Health state assessment of air compressor based on "
+        "stacking ensemble learning,” J. Mech. Sci. Technol., vol. 39, pp. 7409–7423, 2025.",
+        "[9] N. Davari, B. Veloso, R. P. Ribeiro and J. Gama, “MetroPT-3: Air production unit "
+        "dataset,” UCI Machine Learning Repository, 2021, doi: 10.24432/C5CW3B.",
+        "[10] N. Davari, B. Veloso, R. P. Ribeiro and J. Gama, “MetroPT-2: Air production unit "
+        "dataset,” Zenodo, 2022, doi: 10.5281/zenodo.7766691.",
+        "[11] S. J. Pan and Q. Yang, “A survey on transfer learning,” IEEE Trans. Knowl. Data Eng., "
+        "vol. 22, no. 10, pp. 1345–1359, 2010.",
+        "[12] F. Zhuang et al., “A comprehensive survey on transfer learning,” Proc. IEEE, "
+        "vol. 109, no. 1, pp. 43–76, 2021.",
+    ]
+    for i, entry in enumerate(left):
+        tb(s, 0.55, 1.40 + i * 0.94, 5.95, 0.92, entry, size=14, color=DARK, space=2)
+    for i, entry in enumerate(right):
+        tb(s, 6.83, 1.40 + i * 0.94, 5.95, 0.92, entry, size=14, color=DARK, space=2)
+    return s
+
+
+def slide_thanks(prs):
+    s = new_slide(prs, "Thank You", "")
+    head = s.shapes.title
+    head.left, head.width = Inches(0.55), Inches(12.23)   # the closing layout is offset
+    head.top, head.height = Inches(0.16), Inches(1.34)     # room for the 36 pt title
+    for para in head.text_frame.paragraphs:
+        for run in para.runs:
+            run.font.size = Pt(36)
+    ctb(s, 2.30, 11.0, "Questions welcome", size=24, bold=True, color=HEAD, h=0.60)
+    ctb(s, 3.10, 11.0,
+        "The report, this deck and the revision notes are in the repository; "
+        "every number is reproducible from the scripts.",
+        size=MIN_PT, color=DARK, h=0.90)
+    band(s, 0.55, 4.60, 12.23, 1.00,
+         "TwinAPU — digital twin of a reciprocating air compressor\n"
+         "Gaurav Upadhyay · Rudraksh Pratap Singh · Adarsh Singh · Shanky Malewar · " + DATE)
+    return s
+
+
+BUILDERS = [slide_cover, slide_numbers, slide_problem, slide_data, slide_architecture,
+            slide_physics, slide_accuracy, slide_health, slide_cost, slide_transfer,
+            slide_conclusions, slide_refs, slide_thanks]
 
 
 # --------------------------------------------------------------------------- main
