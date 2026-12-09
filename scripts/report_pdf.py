@@ -72,8 +72,8 @@ EQ_NUM = ParagraphStyle("EqNum", fontName="Serif", fontSize=11, leading=16,
                         alignment=2, rightIndent=0)
 FRONT_HEAD = ParagraphStyle("FrontHead", fontName="Serif-Bold", fontSize=14, alignment=TA_CENTER,
                             textColor=INK, spaceAfter=14)
-BIB = ParagraphStyle("Bib", parent=BODY, fontSize=10, leading=13.5, leftIndent=22,
-                     firstLineIndent=-22, spaceAfter=5)
+BIB = ParagraphStyle("Bib", parent=BODY, fontSize=10, leading=12.8, leftIndent=22,
+                     firstLineIndent=-22, spaceAfter=3.5)
 CENTER = ParagraphStyle("Center", parent=BODY, alignment=TA_CENTER, spaceAfter=4)
 
 TOKEN = re.compile(r"(_\{[^}]*\}|\^\{[^}]*\})")
@@ -139,12 +139,13 @@ class Report(BaseDocTemplate):
 
     # page furniture -------------------------------------------------------
     def on_front(self, canvas, doc):
+        # the title page is counted as i but carries no printed number
         if doc.page == 1:
             return
         canvas.saveState()
         canvas.setFont("Serif", 9)
         canvas.setFillColor(GREY)
-        canvas.drawCentredString(A4[0] / 2, 12 * mm, roman(doc.page - 1))
+        canvas.drawCentredString(A4[0] / 2, 12 * mm, roman(doc.page))
         canvas.restoreState()
 
     def on_main(self, canvas, doc):

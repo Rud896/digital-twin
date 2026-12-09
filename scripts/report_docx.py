@@ -389,10 +389,14 @@ def main():
           [0.85, 2.10, 0.85, 2.10], None, style="PlainCaption")
 
     # ---------------------------------------------------------------- chapters
-    sec.different_first_page_header_footer = True
-    new = doc.add_section(WD_SECTION.NEW_PAGE)
-    page_number_footer(sec, "lowerRoman", 1)
-    page_number_footer(new, "decimal", 1)
+    doc.add_section(WD_SECTION.NEW_PAGE)
+    # number the pages after both sections exist, so each sectPr gets its own settings:
+    # roman in the front matter (the title page counts as i but prints no number),
+    # arabic from 1 in the body
+    page_number_footer(doc.sections[0], "lowerRoman", 2)
+    page_number_footer(doc.sections[1], "decimal", 1)
+    doc.sections[0].different_first_page_header_footer = True
+    doc.sections[1].different_first_page_header_footer = False
 
     counters = {"fig": 0, "tab": 0}
     for chapter_text in (T1.CHAPTER1, T1.CHAPTER2, T1.CHAPTER3, T2.CHAPTER4,
@@ -427,8 +431,8 @@ def main():
     chapter(doc, "", "BIBLIOGRAPHY")
     for entry in T2.BIBLIOGRAPHY:
         par = doc.add_paragraph()
-        par.paragraph_format.line_spacing = 1.25
-        par.paragraph_format.space_after = Pt(6)
+        par.paragraph_format.line_spacing = 1.2
+        par.paragraph_format.space_after = Pt(4)
         par.paragraph_format.left_indent = Cm(1.0)
         par.paragraph_format.first_line_indent = Cm(-1.0)
         par.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
