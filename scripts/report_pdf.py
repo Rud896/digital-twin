@@ -127,6 +127,7 @@ class Report(BaseDocTemplate):
             ParagraphStyle("TOC2", fontName="Serif", fontSize=9.5, leading=12, leftIndent=16),
         ]
         self.toc.dotsMinLevel = 0
+        self.toc.formatter = lambda p: roman(-p) if p < 0 else str(p)
         self.lof = ListTOC("LOFEntry")
         self.lof.levelStyles = [ParagraphStyle("LOF", fontName="Serif", fontSize=9.5, leading=13,
                                                rightIndent=30)]
@@ -168,11 +169,21 @@ class Report(BaseDocTemplate):
         """Page label used in the contents: arabic for the chapters, roman before them."""
         return max(1, page - self.front_pages)
 
+    def toc_page(self, page):
+        """Contents entry page number: a negative page marks a roman front-matter page."""
+        if self.front_pages and page <= self.front_pages:
+            return -page
+        return max(1, page - self.front_pages)
+
     def afterFlowable(self, flowable):
         style = getattr(flowable, "style", None)
         name = getattr(style, "name", "")
         text = getattr(flowable, "text", "") if hasattr(flowable, "text") else ""
-        if name == "ChapterTitle":
+        if name == "FrontHead":
+            entry = getattr(flowable, "toc_text", None)
+            if entry:
+                self.notify("TOCEntry", (0, entry, self.toc_page(self.page)))
+        elif name == "ChapterTitle":
             if not self.seen_chapter:
                 self.first_chapter_page = self.page
             self.seen_chapter = True
@@ -283,6 +294,14 @@ def section(text):
 
 
 # --------------------------------------------------------------------------- story
+def front_head(text, toc_title=None):
+    """A centred front-matter heading, listed in the contents when a title is given."""
+    par = Paragraph(text, FRONT_HEAD)
+    if toc_title:
+        par.toc_text = toc_title
+    return par
+
+
 def logo(width_mm=30):
     """The institute crest, centred, at the given printed width."""
     with PILImage.open(LOGO) as im:
@@ -327,7 +346,7 @@ def front_matter():
                                           textColor=INK)))
     story.append(PageBreak())
 
-    story.append(Paragraph("CERTIFICATE", FRONT_HEAD))
+    story.append(front_head("CERTIFICATE", "Certificate"))
     names = ", ".join(n for n, _ in T1.STUDENTS[:-1]) + " and " + T1.STUDENTS[-1][0]
     story.append(Paragraph(rl(
         f"This is to certify that the report entitled “{T1.TITLE}” being submitted by {names} to "
@@ -351,12 +370,12 @@ def front_matter():
     story.append(Paragraph("<b>Date:</b>", BODY))
     story.append(PageBreak())
 
-    story.append(Paragraph("ACKNOWLEDGEMENT", FRONT_HEAD))
+    story.append(front_head("ACKNOWLEDGEMENT", "Acknowledgement"))
     for para in T1.ACKNOWLEDGEMENT:
         story.append(Paragraph(rl(para), BODY))
     story.append(PageBreak())
 
-    story.append(Paragraph("ABSTRACT", FRONT_HEAD))
+    story.append(front_head("ABSTRACT", "Abstract"))
     story.append(Paragraph(rl(T1.ABSTRACT), BODY))
     story.append(PageBreak())
     return story
@@ -373,10 +392,10 @@ def build(front_pages, path):
     story.append(Paragraph("CONTENTS", FRONT_HEAD))
     story.append(doc.toc)
     story.append(PageBreak())
-    story.append(Paragraph("LIST OF FIGURES", FRONT_HEAD))
+    story.append(front_head("LIST OF FIGURES", "List of Figures"))
     story.append(doc.lof)
     story.append(PageBreak())
-    story.append(Paragraph("LIST OF TABLES", FRONT_HEAD))
+    story.append(front_head("LIST OF TABLES", "List of Tables"))
     story.append(doc.lot)
     story.append(PageBreak())
     story.append(Paragraph("NOMENCLATURE", FRONT_HEAD))
