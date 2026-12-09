@@ -28,6 +28,7 @@ import report_text2 as T2  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIG = ROOT / "artifacts" / "report"
+LOGO = ROOT / "assets" / "mnit-logo.png"
 OUT = ROOT / "Minor-Project-Report.docx"
 
 INK = RGBColor(0x1F, 0x3B, 0x4D)
@@ -208,53 +209,33 @@ def table(doc, caption, header, rows, widths, number, style="TabCaption"):
 
 # --------------------------------------------------------------------------- front matter
 def title_page(doc):
-    for text, size, bold, before, after in [
-            (T1.INSTITUTE.upper(), 15, True, 0, 4),
-            ("(An Institute of National Importance)", 10.5, False, 0, 22),
-            ("A MINOR PROJECT REPORT", 12.5, True, 0, 6),
-            ("on", 12, False, 0, 20)]:
+    """Cover page in the order of the departmental template: title, authors, department,
+    'Submitted to', the institute crest, the institute name and the month."""
+    def line(text, size=12, bold=False, italic=False, before=0, after=0):
         par = doc.add_paragraph()
         par.alignment = WD_ALIGN_PARAGRAPH.CENTER
         par.paragraph_format.space_before = Pt(before)
         par.paragraph_format.space_after = Pt(after)
-        add_runs(par, text, size=size, bold=bold, color=INK)
+        add_runs(par, text, size=size, bold=bold, italic=italic, color=INK if bold else None)
+        return par
 
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_after = Pt(24)
-    add_runs(par, "“" + T1.TITLE + "”", size=17, bold=True, color=INK)
-
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_after = Pt(18)
-    add_runs(par, "Submitted in partial fulfilment of the requirements for the degree of", size=11.5)
-
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_after = Pt(4)
-    add_runs(par, "Bachelor of Technology", size=13, bold=True)
-
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_after = Pt(26)
-    add_runs(par, "by", size=11.5, italic=True)
-
+    line(T1.TITLE, size=17, bold=True, before=36, after=14)
+    line("A minor project report submitted in partial fulfilment of the requirements for the degree "
+         "of Bachelor of Technology", size=11.5, after=20)
+    line("by", size=11.5, italic=True, after=10)
     for name, roll in T1.STUDENTS:
-        par = doc.add_paragraph()
-        par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        par.paragraph_format.space_after = Pt(2)
-        add_runs(par, f"{name}  ({roll})", size=12.5, bold=True)
+        line(f"{name}  ({roll})", size=12, bold=True, after=2)
+    line(T1.DEPARTMENT, size=12, bold=True, before=48, after=22)
+    line("Submitted to", size=11.5, after=10)
 
     par = doc.add_paragraph()
     par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_before = Pt(26)
-    par.paragraph_format.space_after = Pt(2)
-    add_runs(par, T1.DEPARTMENT, size=12.5, bold=True)
+    par.paragraph_format.space_after = Pt(12)
+    par.add_run().add_picture(str(LOGO), width=Mm(34))
 
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    par.paragraph_format.space_after = Pt(26)
-    add_runs(par, T1.MONTH, size=12.5, bold=True)
+    line(T1.INSTITUTE.upper(), size=14, bold=True, after=3)
+    line("(An Institute of National Importance)", size=10, after=60)
+    line(T1.MONTH.upper(), size=13, bold=True)
 
 
 def certificate(doc):

@@ -33,6 +33,7 @@ import report_text2 as T2  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 FIG = ROOT / "artifacts" / "report"
+LOGO = ROOT / "assets" / "mnit-logo.png"
 OUT = ROOT / "Minor-Project-Report.pdf"
 
 FONTS = ROOT / ".venv/lib/python3.12/site-packages/matplotlib/mpl-data/fonts/ttf"
@@ -282,38 +283,48 @@ def section(text):
 
 
 # --------------------------------------------------------------------------- story
+def logo(width_mm=30):
+    """The institute crest, centred, at the given printed width."""
+    with PILImage.open(LOGO) as im:
+        w, h = im.size
+    img = Image(str(LOGO), width=width_mm * mm, height=width_mm * mm * h / w)
+    img.hAlign = "CENTER"
+    return img
+
+
 def front_matter():
+    """Cover page in the order of the departmental template, then the numbered front matter."""
     story = []
-    story.append(Spacer(1, 6 * mm))
-    for text, size, after in [
-            (T1.INSTITUTE.upper(), 14, 2),
-            ("(An Institute of National Importance)", 9.5, 26),
-            ("A MINOR PROJECT REPORT", 11.5, 12),
-            ("on", 11, 22)]:
-        story.append(Paragraph(text, ParagraphStyle("c", parent=CENTER, fontName="Serif-Bold"
-                                                    if size > 11 else "Serif", fontSize=size,
-                                                    textColor=INK if size > 11 else colors.black,
-                                                    spaceAfter=after)))
-    story.append(Paragraph("“" + rl(T1.TITLE) + "”",
-                           ParagraphStyle("t", parent=CENTER, fontName="Serif-Bold", fontSize=16,
-                                          leading=22, textColor=INK, spaceAfter=22)))
-    story.append(Paragraph("Submitted in partial fulfilment of the requirements for the degree of",
-                           ParagraphStyle("s", parent=CENTER, fontSize=10.5, spaceAfter=6)))
-    story.append(Paragraph("Bachelor of Technology",
-                           ParagraphStyle("b", parent=CENTER, fontName="Serif-Bold", fontSize=12.5,
-                                          spaceAfter=18)))
+    story.append(Spacer(1, 22 * mm))
+    story.append(Paragraph(rl(T1.TITLE),
+                           ParagraphStyle("t", parent=CENTER, fontName="Serif-Bold", fontSize=17,
+                                          leading=23, textColor=INK, spaceAfter=14)))
+    story.append(Paragraph("A minor project report submitted in partial fulfilment of the requirements "
+                           "for the degree of Bachelor of Technology",
+                           ParagraphStyle("s", parent=CENTER, fontSize=10.5, leading=14, spaceAfter=20)))
     story.append(Paragraph("by", ParagraphStyle("by", parent=CENTER, fontName="Serif-Italic",
-                                                fontSize=10.5, spaceAfter=10)))
+                                                fontSize=11, spaceAfter=10)))
     for name, roll in T1.STUDENTS:
         story.append(Paragraph(f"{rl(name)}  ({roll})",
                                ParagraphStyle("n", parent=CENTER, fontName="Serif-Bold",
                                               fontSize=11.5, spaceAfter=2)))
-    story.append(Spacer(1, 22))
+    story.append(Spacer(1, 20 * mm))
     story.append(Paragraph(T1.DEPARTMENT,
                            ParagraphStyle("d", parent=CENTER, fontName="Serif-Bold", fontSize=12,
-                                          spaceAfter=2)))
-    story.append(Paragraph(T1.MONTH,
-                           ParagraphStyle("m", parent=CENTER, fontName="Serif-Bold", fontSize=12)))
+                                          spaceAfter=18)))
+    story.append(Paragraph("Submitted to",
+                           ParagraphStyle("st", parent=CENTER, fontSize=10.5, spaceAfter=8)))
+    story.append(logo(34))
+    story.append(Spacer(1, 5 * mm))
+    story.append(Paragraph(T1.INSTITUTE.upper(),
+                           ParagraphStyle("i", parent=CENTER, fontName="Serif-Bold", fontSize=13,
+                                          leading=17, textColor=INK, spaceAfter=2)))
+    story.append(Paragraph("(An Institute of National Importance)",
+                           ParagraphStyle("a", parent=CENTER, fontSize=9.5, spaceAfter=24)))
+    story.append(Spacer(1, 22 * mm))
+    story.append(Paragraph(T1.MONTH.upper(),
+                           ParagraphStyle("m", parent=CENTER, fontName="Serif-Bold", fontSize=12,
+                                          textColor=INK)))
     story.append(PageBreak())
 
     story.append(Paragraph("CERTIFICATE", FRONT_HEAD))
